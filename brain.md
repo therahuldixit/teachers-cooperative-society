@@ -80,3 +80,5 @@
   - Upgraded `app/db.py` to support both **Neon PostgreSQL** (`DATABASE_URL` via `psycopg[binary]` with `_PgConnWrapper`, `_PgRow`, SQL placeholder translation, and `prepare_threshold=None` for PgBouncer compatibility) and zero-config local SQLite when `DATABASE_URL` is unset.
   - Added DB blob attachment storage (`attachment_data`, `attachment_mime`) in `application_submissions` (`app/db.py` and `app/main.py`) so uploaded documents persist across Render free-tier restarts.
   - Added `render.yaml`, `Procfile`, `.env.example`, `.gitignore`, and `psycopg[binary]>=3.2.0` in `requirements.txt`, plus `tests/test_neon_deploy.py`.
+- **2026-12-10 — Pushed Codebase & Decorative README.md to GitHub**:
+  - Initialized Git repository, pushed `main` cleanly to `https://github.com/therahuldixit/teachers-cooperative-society.git`, and created decorative `README.md` with badges, Mermaid architecture diagram, workspace matrix, local/Neon+Render deployment instructions, and pytest summary.
