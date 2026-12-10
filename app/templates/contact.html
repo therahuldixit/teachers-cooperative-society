@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block title %}{{ t.nav_contact }} | {{ t.site_title }}{% endblock %}
+
+{% block content %}
+<section id="page-hero">
+    <div aria-hidden="true" id="dark"></div>
+    <div class="container hero-content">
+        <div class="heroText">
+            <h1 id="home-h">{{ t.contact_hero_title }}</h1>
+            <h2>
+                {{ t.contact_hero_sub }} <strong>{{ t.contact_hero_strong }}</strong>.
+            </h2>
+        </div>
+    </div>
+    <div aria-hidden="true" class="white-clip"></div>
+    <div aria-hidden="true" class="red-clip"></div>
+</section>
+
+<section class="society-section">
+    {% if msg %}<div class="alert-banner alert-success">{{ msg }}</div>{% endif %}
+    {% if err %}<div class="alert-banner">{{ err }}</div>{% endif %}
+
+    <div class="form-grid-2">
+        <div class="panel-card">
+            <span class="badge" style="margin-bottom:0.8em;">{{ t.contact_badge }}</span>
+            <h2 style="margin-bottom:0.6em;">{{ t.contact_form_title }}</h2>
+            <form method="post" action="/contact" class="society-form">
+                <label for="name">{{ t.lbl_full_name }}</label>
+                <input id="name" name="name" type="text" required>
+
+                <label for="email">{{ t.lbl_email }}</label>
+                <input id="email" name="email" type="email" required>
+
+                <label for="school_name">{{ t.lbl_school_opt }}</label>
+                <input id="school_name" name="school_name" type="text">
+
+                <label for="subject">{{ t.lbl_subject }}</label>
+                <input id="subject" name="subject" type="text" required>
+
+                <label for="message">{{ t.lbl_message }}</label>
+                <textarea id="message" name="message" rows="5" required></textarea>
+
+                <div style="margin-top: 1.5em;">
+                    <button type="submit" class="button-solid">{{ t.btn_send_message }}</button>
+                </div>
+            </form>
+        </div>
+
+        <div class="panel-card">
+            <span class="badge" style="margin-bottom:0.8em;">{{ t.contact_office_badge }}</span>
+            <h2 style="margin-bottom:0.6em;">{{ t.contact_office_title }}</h2>
+            <p><strong>{{ t.brand_top }} {{ t.brand_sub }}</strong><br>{{ t.footer_address }}</p>
+            <p><strong>{{ t.lbl_email_word }}</strong> helpdesk@teacherssociety.org</p>
+            <p><strong>{{ t.lbl_hours_word }}</strong> {{ t.contact_hours }}</p>
+            <p><strong>{{ t.lbl_chapters_word }}</strong> {{ zone_labels['Central Zone'] }}, {{ zone_labels['North Zone'] }}, {{ zone_labels['South Zone'] }}, {{ zone_labels['Coastal Schools'] }}</p>
+            <p style="margin-top: 1em;">{{ t.contact_office_note }}</p>
+        </div>
+    </div>
+</section>
+{% endblock %}

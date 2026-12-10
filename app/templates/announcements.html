@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}{{ t.nav_announcements }} | {{ t.site_title }}{% endblock %}
+
+{% block content %}
+<section id="page-hero">
+    <div aria-hidden="true" id="dark"></div>
+    <div class="container hero-content">
+        <div class="heroText">
+            <h1 id="home-h">{{ t.ann_hero_title }}</h1>
+            <h2>
+                {{ t.ann_hero_sub }} <strong>{{ t.ann_hero_strong }}</strong> {{ t.ann_hero_post }}
+            </h2>
+        </div>
+    </div>
+    <div aria-hidden="true" class="white-clip"></div>
+    <div aria-hidden="true" class="red-clip"></div>
+</section>
+
+<section class="society-section">
+    <form method="get" action="/announcements" class="filter-bar society-form" style="justify-content: space-between;">
+        <div style="display:flex; flex-wrap:wrap; gap:0.5em;">
+            {% for cat in ['all', 'urgent', 'circular', 'event', 'notice'] %}
+                <a href="/announcements?category={{ cat }}{% if search_query %}&q={{ search_query }}{% endif %}"
+                   class="tab-btn {% if selected_category == cat %}active{% endif %}"
+                   style="text-decoration:none;">
+                    {{ status_labels[cat] }}
+                </a>
+            {% endfor %}
+        </div>
+        <div style="display:flex; gap:0.5em; align-items:center;">
+            <input type="text" name="q" value="{{ search_query }}" placeholder="{{ t.search_placeholder }}" style="width:14em; margin:0;">
+            <input type="hidden" name="category" value="{{ selected_category }}">
+            <button type="submit" class="tab-btn active">{{ t.btn_search }}</button>
+        </div>
+    </form>
+
+    {% if announcements %}
+        <div class="cards-grid-3">
+            {% for item in announcements %}
+            <article class="panel-card" style="display:flex; flex-direction:column; justify-content:space-between; margin-bottom:0;">
+                <div>
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.8em;">
+                        <span class="badge {% if item.category == 'urgent' %}badge-urgent{% endif %}">{{ item.display_category }}</span>
+                        {% if item.is_pinned %}<span class="badge">{{ t.badge_pinned }}</span>{% endif %}
+                    </div>
+                    <h2 style="font-size:1.15em; margin-bottom:0.6em;">{{ item.title }}</h2>
+                    <p style="font-size:0.82em;">{{ item.summary }}</p>
+                </div>
+                <div style="margin-top:1em; display:flex; justify-content:space-between; align-items:center; font-size:0.78em;">
+                    <span style="opacity:0.75;">{{ item.published_at[:10] }}</span>
+                    <a href="/announcements/{{ item.id }}" style="color:var(--primary); font-weight:700; text-decoration:none;">{{ t.btn_read_full_notice }}</a>
+                </div>
+            </article>
+            {% endfor %}
+        </div>
+    {% else %}
+        <div class="panel-card">
+            <p>{{ t.ann_empty }} <a href="/announcements" style="color:var(--primary);">{{ t.btn_reset_filters }}</a>.</p>
+        </div>
+    {% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+{% block title %}{{ t.nav_register }} | {{ t.site_title }}{% endblock %}
+
+{% block content %}
+<section id="page-hero">
+    <div aria-hidden="true" id="dark"></div>
+    <div class="container hero-content">
+        <div class="heroText">
+            <h1 id="home-h">{{ t.reg_hero_title }}</h1>
+            <h2>
+                {{ t.reg_hero_sub_1 }} <strong>{{ t.reg_hero_strong }}</strong>{{ t.reg_hero_sub_2 }}
+            </h2>
+        </div>
+    </div>
+    <div aria-hidden="true" class="white-clip"></div>
+    <div aria-hidden="true" class="red-clip"></div>
+</section>
+
+<section class="society-section">
+    {% if err %}<div class="alert-banner">{{ err }}</div>{% endif %}
+
+    <div class="panel-card">
+        <span class="badge" style="margin-bottom:0.8em;">{{ t.reg_badge }}</span>
+        <h2 style="margin-bottom:0.6em;">{{ t.reg_title }}</h2>
+        <div class="alert-banner" style="margin-bottom:1.2em;">{{ t.reg_contact_hint }}</div>
+
+        <form method="post" action="/register" class="society-form">
+            <div class="form-grid-2">
+                <div>
+                    <label for="name">{{ t.lbl_full_name }}</label>
+                    <input id="name" name="name" type="text" required placeholder="e.g., Kavita Deshmukh">
+                </div>
+                <div>
+                    <label for="teacher_code">{{ t.lbl_teacher_code }}</label>
+                    <input id="teacher_code" name="teacher_code" type="text" required placeholder="TCH-2026-1042">
+                </div>
+                <div>
+                    <label for="email">{{ t.lbl_email_opt }}</label>
+                    <input id="email" name="email" type="email" placeholder="e.g., kavita@gmail.com">
+                </div>
+                <div>
+                    <label for="mobile">{{ t.lbl_mobile_opt }}</label>
+                    <input id="mobile" name="mobile" type="text" placeholder="e.g., 9845012345">
+                </div>
+                <div>
+                    <label for="password">{{ t.lbl_password_min }}</label>
+                    <div class="password-wrap">
+                        <input id="password" name="password" type="password" required minlength="6">
+                        <button type="button" class="toggle-password-btn" aria-label="{{ t.show_password }}" title="{{ t.show_password }}" data-show-label="{{ t.show_password }}" data-hide-label="{{ t.hide_password }}">
+                            <svg data-eye-open width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                            <svg data-eye-closed width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none;"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+                        </button>
+                    </div>
+                </div>
+                <div>
+                    <label for="confirm_password">{{ t.lbl_confirm_password }}</label>
+                    <div class="password-wrap">
+                        <input id="confirm_password" name="confirm_password" type="password" required minlength="6">
+                        <button type="button" class="toggle-password-btn" aria-label="{{ t.show_password }}" title="{{ t.show_password }}" data-show-label="{{ t.show_password }}" data-hide-label="{{ t.hide_password }}">
+                            <svg data-eye-open width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                            <svg data-eye-closed width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none;"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+                        </button>
+                    </div>
+                </div>
+                <div>
+                    <label for="school_name">{{ t.lbl_school_req }}</label>
+                    <input id="school_name" name="school_name" type="text" required placeholder="e.g., Govt. High School, Chikkanayakanahalli">
+                </div>
+                <div>
+                    <label for="district">{{ t.lbl_district_req }}</label>
+                    <select id="district" name="district" required>
+                        {% for raw_z, disp_z in zone_labels.items() %}
+                            <option value="{{ raw_z }}">{{ disp_z }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div>
+                    <label for="subject_grade">{{ t.lbl_subject_req }}</label>
+                    <input id="subject_grade" name="subject_grade" type="text" required placeholder="e.g., Mathematics (Grades 8-10)">
+                </div>
+                <div>
+                    <label for="years_experience">{{ t.lbl_exp_req }}</label>
+                    <input id="years_experience" name="years_experience" type="number" min="0" value="3" required>
+                </div>
+            </div>
+            <div style="margin-top:1.8em; display:flex; gap:1em; align-items:center; flex-wrap:wrap;">
+                <button type="submit" class="button-solid">{{ t.btn_complete_reg }}</button>
+                <a href="/login" style="color:var(--primary); font-weight:700; text-decoration:none; font-size:0.85em;">{{ t.reg_already }}</a>
+            </div>
+        </form>
+    </div>
+</section>
+{% endblock %}

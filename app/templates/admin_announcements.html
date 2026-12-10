@@ -1,0 +1,64 @@
+{% extends "admin_base.html" %}
+{% block title %}{{ t.admin_nav_ann }} | {{ t.admin_console }}{% endblock %}
+{% block page_heading %}{{ t.admin_nav_ann }}{% endblock %}
+
+{% block content %}
+<div class="form-grid-2">
+    <div class="admin-panel">
+        <span class="badge" style="margin-bottom:10px;">{{ t.badge_broadcast }}</span>
+        <h2 style="font-size:18px; margin-bottom:10px;">{{ t.handler_publish_ann }}</h2>
+        <form method="post" action="/admin/announcements/create" class="society-form">
+            <label for="a_title">{{ t.lbl_ann_headline }}</label>
+            <input id="a_title" name="title" type="text" required>
+
+            <label for="a_cat">{{ t.lbl_cat_req }}</label>
+            <select id="a_cat" name="category" required>
+                <option value="notice">{{ status_labels['notice'] }}</option>
+                <option value="urgent">{{ status_labels['urgent'] }}</option>
+                <option value="circular">{{ status_labels['circular'] }}</option>
+                <option value="event">{{ status_labels['event'] }}</option>
+            </select>
+
+            <label for="a_sum">{{ t.lbl_short_summary }}</label>
+            <textarea id="a_sum" name="summary" rows="2" required></textarea>
+
+            <label for="a_content">{{ t.lbl_full_body }}</label>
+            <textarea id="a_content" name="content" rows="5" required></textarea>
+
+            <label style="display:flex; align-items:center; gap:8px; margin-top:12px; text-transform:none;">
+                <input type="checkbox" name="is_pinned" value="1"> {{ t.lbl_pin_top }}
+            </label>
+
+            <div style="margin-top:18px;">
+                <button type="submit" class="admin-btn">{{ t.btn_publish_now }}</button>
+            </div>
+        </form>
+    </div>
+
+    <div class="admin-panel">
+        <span class="badge" style="margin-bottom:10px;">{{ t.badge_published_board }}</span>
+        <h2 style="font-size:18px; margin-bottom:12px;">{{ t.handler_manage_ann }} ({{ announcements | length }})</h2>
+        {% for a in announcements %}
+        <div style="padding:12px 0; border-bottom:1px solid rgba(150,150,150,0.2);">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+                <div>
+                    <span class="badge {% if a.category == 'urgent' %}badge-urgent{% endif %}">{{ a.display_category }}</span>
+                    {% if a.is_pinned %}<span class="badge">{{ t.badge_pinned }}</span>{% endif %}
+                    <strong style="display:block; margin-top:4px;">{{ a.title }}</strong>
+                    <span style="font-size:12px; opacity:0.75;">{{ a.published_at[:10] }}</span>
+                </div>
+                <div style="display:flex; gap:6px;">
+                    <a href="/announcements/{{ a.id }}" target="_blank" class="admin-btn admin-btn-outline admin-btn-sm">View</a>
+                    <form method="post" action="/admin/announcements/{{ a.id }}/pin">
+                        <button type="submit" class="admin-btn admin-btn-outline admin-btn-sm">{% if a.is_pinned %}{{ t.btn_unpin }}{% else %}{{ t.btn_pin }}{% endif %}</button>
+                    </form>
+                    <form method="post" action="/admin/announcements/{{ a.id }}/delete">
+                        <button type="submit" class="admin-btn admin-btn-sm">{{ t.btn_delete }}</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 420" fill="none">
+  <rect width="600" height="420" fill="#181616"/>
+  <rect x="115" y="155" width="370" height="195" rx="8" fill="#232323" stroke="#fa2044" stroke-width="2.5"/>
+  <rect x="145" y="185" width="120" height="16" rx="3" fill="#fa2044"/>
+  <rect x="145" y="220" width="300" height="12" rx="3" fill="#ffffff" fill-opacity="0.85"/>
+  <rect x="145" y="246" width="265" height="12" rx="3" fill="#ffffff" fill-opacity="0.55"/>
+  <rect x="145" y="272" width="210" height="12" rx="3" fill="#ffffff" fill-opacity="0.55"/>
+  <rect x="145" y="302" width="130" height="24" rx="4" fill="#fa2044"/>
+  <text x="40" y="64" font-family="sans-serif" font-weight="800" font-size="22" fill="#fa2044" letter-spacing="2">04 / OFFICIAL CIRCULARS</text>
+  <text x="40" y="96" font-family="sans-serif" font-weight="600" font-size="16" fill="#ffffff" fill-opacity="0.82">Instant Bulletins &amp; Policy Updates</text>
+</svg>

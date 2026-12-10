@@ -1,0 +1,253 @@
+{% extends "base.html" %}
+{% block title %}{{ t.nav_home }} | {{ t.site_title }}{% endblock %}
+
+{% block content %}
+<section id="hero">
+    <img class="hero-portrait" src="/static/images/hero-bg.jpg" alt="" aria-hidden="true">
+    <div aria-hidden="true" id="dark"></div>
+    <div class="container hero-content">
+        <div class="heroText">
+            <h1 id="home-h">{{ t.home_hero_title }}</h1>
+            <h2>
+                {{ t.home_hero_sub_pre }} <strong>{{ t.home_hero_sub_strong }}</strong> {{ t.home_hero_sub_post }}
+            </h2>
+            <div class="hero-actions">
+                <a class="button-solid" href="/applications">{{ t.btn_explore_apps }}</a>
+                <a class="button-transparent" href="/announcements">{{ t.btn_view_announcements }}</a>
+            </div>
+            {% if urgent_banner %}
+            <p style="margin-top: 1.4em; font-size: 0.78em; color: #fff; opacity: 0.95;">
+                <span class="badge badge-urgent" style="margin-right: 0.5em;">{{ urgent_banner.display_category }}</span>
+                <a href="/announcements/{{ urgent_banner.id }}" style="color: #fff; text-decoration: underline;">{{ urgent_banner.title }}</a>
+            </p>
+            {% endif %}
+        </div>
+    </div>
+    <div aria-hidden="true" class="white-clip"></div>
+    <div aria-hidden="true" class="red-clip"></div>
+</section>
+
+<section id="cards">
+    <svg class="triangles" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 565.31 462.86">
+        <defs><style>.cls-1{fill:#eb4d67;}.cls-2{fill:#E30126;}.cls-3{fill:#b6011e;}.cls-4{fill:#f18093;}.cls-5{fill:#f9ccd4;}.cls-6{fill:#f7b3be;}</style></defs>
+        <g>
+            <polygon class="cls-1" points="0 0 53.84 0 26.92 46.29 0 0"/>
+            <polygon class="cls-2" points="53.84 0 107.68 0 80.76 46.29 53.84 0"/>
+            <polygon class="cls-1" points="107.68 0 161.52 0 134.6 46.29 107.68 0"/>
+            <polygon class="cls-3" points="215.36 0 269.2 0 242.28 46.29 215.36 0"/>
+            <polygon class="cls-4" points="376.88 0 430.71 0 403.8 46.29 376.88 0"/>
+            <polygon class="cls-2" points="26.92 46.29 80.76 46.29 53.84 92.57 26.92 46.29"/>
+            <polygon class="cls-3" points="80.76 46.29 134.6 46.29 107.68 92.57 80.76 46.29"/>
+            <polygon class="cls-1" points="134.6 46.29 188.44 46.29 161.52 92.57 134.6 46.29"/>
+            <polygon class="cls-5" points="430.71 92.57 484.55 92.57 457.63 46.29 430.71 92.57"/>
+            <polygon class="cls-6" points="349.96 46.29 403.8 46.29 376.88 92.57 349.96 46.29"/>
+            <polygon class="cls-2" points="134.6 138.86 188.44 138.86 161.52 185.14 134.6 138.86"/>
+            <polygon class="cls-4" points="188.44 138.86 242.28 138.86 215.36 185.14 188.44 138.86"/>
+            <polygon class="cls-1" points="0 185.14 53.84 185.14 26.92 231.43 0 185.14"/>
+            <polygon class="cls-3" points="107.68 185.14 161.52 185.14 134.6 231.43 107.68 185.14"/>
+        </g>
+    </svg>
+    <div class="container">
+        <div class="card">
+            <img src="/static/images/crest.svg" alt="" width="80" height="80">
+            <h2>{{ t.card1_title }}</h2>
+            <p>{{ t.card1_desc }}</p>
+        </div>
+        <div class="card">
+            <img src="/static/images/crest.svg" alt="" width="80" height="80">
+            <h2>{{ t.card2_title }}</h2>
+            <p>{{ t.card2_desc }}</p>
+        </div>
+        <div class="card">
+            <img src="/static/images/crest.svg" alt="" width="80" height="80">
+            <h2>{{ t.card3_title }}</h2>
+            <p>{{ t.card3_desc }}</p>
+        </div>
+        <div class="card">
+            <img src="/static/images/crest.svg" alt="" width="80" height="80">
+            <h2>{{ t.card4_title }}</h2>
+            <p>{{ t.card4_desc }}</p>
+        </div>
+    </div>
+    <a class="button-solid" href="#services">{{ t.btn_view_open_drives }}</a>
+</section>
+
+<section id="about" class="standard">
+    <div class="container">
+        <div class="about-grid">
+            <div class="about-visual">
+                <img src="/static/images/showcase-{% if lang == 'kn' %}kn-{% endif %}3.svg" alt="{{ t.site_title }}">
+            </div>
+            <div class="content">
+                <span class="sub">{{ t.about_sub }}</span>
+                <div class="neon exp">
+                    <span class="aria-tag">{{ t.about_sub }}</span>
+                    {% if lang == 'kn' %}
+                        <span>ಶಿಕ್ಷಕರಿಗಾಗಿಯೇ</span><span class="margin-right"></span><span>ಮೀಸಲು</span>
+                    {% else %}
+                        <span>Ded</span><span>i</span><span>ca</span><span>ted</span>
+                        <span class="margin-right"></span>
+                        <span>To</span>
+                        <span class="margin-right"></span>
+                        <span>Edu</span><span>ca</span><span>tors</span>
+                    {% endif %}
+                </div>
+                <h2>{{ t.about_title }}</h2>
+                <p>{{ t.about_p1 }}</p>
+                <p>
+                    {{ t.about_p2_a }} {{ stats.teachers }} {{ t.about_p2_b }} {{ stats.open_drives }} {{ t.about_p2_c }} {{ stats.announcements }} {{ t.about_p2_d }}
+                </p>
+                {% if user %}
+                    <a class="button-solid" href="{% if user.role == 'handler' %}/handler{% else %}/portal{% endif %}">{{ t.btn_open_dashboard }}</a>
+                {% else %}
+                    <a class="button-solid" href="/register">{{ t.btn_register_teacher }}</a>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</section>
+
+<section id="services" class="standard">
+    <div class="container">
+        <span class="sub">{{ t.services_sub }}</span>
+        <div class="neon">
+            <span class="aria-tag">{{ t.services_sub }}</span>
+            {% if lang == 'kn' %}
+                <span>ತೆರೆದ</span><span class="margin-right"></span><span>ಅರ್ಜಿಗಳು</span>
+            {% else %}
+                <span>Open</span><span class="margin-right"></span><span>Ap</span><span>p</span><span>lications</span>
+            {% endif %}
+        </div>
+        <h2>{{ t.services_title }}</h2>
+        <p>{{ t.services_desc }}</p>
+
+        <div class="services">
+            {% if featured_drives %}
+                {% for drive in featured_drives %}
+                <div class="card">
+                    <div>
+                        {% if loop.index == 2 %}
+                            <img src="/static/images/crest-white.svg" alt="" width="72" height="72">
+                        {% else %}
+                            <img src="/static/images/crest.svg" alt="" width="72" height="72">
+                        {% endif %}
+                        <h3><span class="cat-tag">{{ drive.display_category }}</span> {{ drive.title }}</h3>
+                        <ul>
+                            <li>{{ drive.summary }}</li>
+                            <li><strong>{{ t.lbl_eligibility }}</strong> {{ drive.eligibility }}</li>
+                            <li><strong>{{ t.lbl_deadline }}</strong> {{ drive.deadline }}</li>
+                            <li><strong>{{ t.lbl_status }}</strong> {{ drive.display_status }}</li>
+                        </ul>
+                    </div>
+                    <a class="button-solid" href="/applications/{{ drive.id }}">{{ t.btn_apply_now }}</a>
+                </div>
+                {% endfor %}
+            {% else %}
+                <div class="panel-card" style="max-width:42em; margin:0 auto;">
+                    <p style="margin-bottom:1em;">{{ t.no_drives_home }}</p>
+                    {% if user and user.role == 'handler' %}
+                        <a class="button-solid" href="/handler?tab=drives">{{ t.handler_release_title }}</a>
+                    {% endif %}
+                </div>
+            {% endif %}
+        </div>
+        <div style="margin-top: 3em;">
+            <a class="button-solid" href="/applications">{{ t.btn_browse_apps }}</a>
+        </div>
+    </div>
+</section>
+
+<section id="portfolio" class="standard">
+    <svg class="triangles" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 565.31 462.86">
+        <defs><style>.cls-1{fill:#eb4d67;}.cls-2{fill:#E30126;}.cls-3{fill:#b6011e;}.cls-4{fill:#f18093;}.cls-5{fill:#f9ccd4;}.cls-6{fill:#f7b3be;}</style></defs>
+        <g>
+            <polygon class="cls-1" points="0 0 53.84 0 26.92 46.29 0 0"/>
+            <polygon class="cls-2" points="53.84 0 107.68 0 80.76 46.29 53.84 0"/>
+            <polygon class="cls-5" points="107.68 0 161.52 0 134.6 46.29 107.68 0"/>
+            <polygon class="cls-3" points="215.36 0 269.2 0 242.28 46.29 215.36 0"/>
+            <polygon class="cls-4" points="376.88 0 430.71 0 403.8 46.29 376.88 0"/>
+            <polygon class="cls-2" points="26.92 46.29 80.76 46.29 53.84 92.57 26.92 46.29"/>
+            <polygon class="cls-3" points="80.76 46.29 134.6 46.29 107.68 92.57 80.76 46.29"/>
+        </g>
+    </svg>
+    <span class="sub">{{ t.portfolio_sub }}</span>
+    <div class="neon">
+        <span class="aria-tag">{{ t.portfolio_sub }}</span>
+        {% if lang == 'kn' %}
+            <span>ಸಂಘದ</span><span class="margin-right"></span><span>ಪ್ರಭಾವ</span>
+        {% else %}
+            <span>So</span><span>cie</span><span>ty</span><span class="margin-right"></span><span>Im</span><span>pact</span>
+        {% endif %}
+    </div>
+    <h2>{{ t.portfolio_title }}</h2>
+    <p>{{ t.portfolio_desc }}</p>
+    <div class="grid">
+        {% set pfx = 'kn-' if lang == 'kn' else '' %}
+        <div class="grid-item item1"><img src="/static/images/showcase-{{ pfx }}1.svg" alt=""></div>
+        <div class="grid-item item2"><img src="/static/images/showcase-{{ pfx }}2.svg" alt=""></div>
+        <div class="grid-item item3"><img src="/static/images/showcase-{{ pfx }}3.svg" alt=""></div>
+        <div class="grid-item item4"><img src="/static/images/showcase-{{ pfx }}4.svg" alt=""></div>
+        <div class="grid-item item5"><img src="/static/images/showcase-{{ pfx }}5.svg" alt=""></div>
+        <div class="grid-item item6"><img src="/static/images/showcase-{{ pfx }}6.svg" alt=""></div>
+    </div>
+</section>
+
+<section id="reviews" class="standard">
+    <span class="sub">{{ t.reviews_sub }}</span>
+    <div class="neon">
+        <span class="aria-tag">{{ t.reviews_sub }}</span>
+        {% if lang == 'kn' %}
+            <span>ಪ್ರಕಟಣೆಗಳು</span>
+        {% else %}
+            <span>An</span><span>noun</span><span>ce</span><span>ments</span>
+        {% endif %}
+    </div>
+    <h2>{{ t.reviews_title }}</h2>
+    <p>{{ t.reviews_desc }}</p>
+    <div class="reviews-box">
+        {% for item in latest_announcements %}
+        <div class="card">
+            <span class="name">
+                <span>
+                    <span class="badge {% if item.category == 'urgent' %}badge-urgent{% endif %}" style="margin-right: 0.4em;">{{ item.display_category }}</span>
+                    {{ item.title }}
+                </span>
+                <img src="/static/images/stars.svg" alt="" width="94" height="20">
+            </span>
+            <p>{{ item.summary }}</p>
+            <div style="display:flex; justify-content:space-between; align-items:center; font-size:0.78em;">
+                <span style="opacity:0.75;">{{ t.lbl_published }} {{ item.published_at[:10] }}</span>
+                <a href="/announcements/{{ item.id }}" style="color:var(--primary); font-weight:700; text-decoration:none;">{{ t.btn_read_circular }}</a>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    <div style="margin-top: 2.5em;">
+        <a class="button-solid" href="/announcements">{{ t.btn_all_announcements }}</a>
+    </div>
+</section>
+
+<section id="quality" class="standard">
+    <div class="container">
+        <div class="content">
+            <span class="sub">{{ t.quality_sub }}</span>
+            <div class="neon why">
+                <span class="aria-tag">{{ t.quality_sub }}</span>
+                {% if lang == 'kn' %}
+                    <span>ನಮ್ಮ</span><span class="margin-right"></span><span>ಬದ್ಧತೆ</span>
+                {% else %}
+                    <span>Our</span><span class="margin-right"></span><span>Com</span><span>mit</span><span>ment</span>
+                {% endif %}
+            </div>
+            <h2>{{ t.quality_title }}</h2>
+            <p>{{ t.quality_p1 }}</p>
+            <p>{{ t.quality_p2 }}</p>
+            <span class="signature">{{ t.quality_sig }}</span>
+            <span class="title">{{ t.quality_role }}</span>
+        </div>
+        <div class="quality-frame">
+            <img src="/static/images/hero-bg.jpg" alt="Portrait honoring Dr. Sarvepalli Radhakrishnan">
+        </div>
+    </div>
+</section>
+{% endblock %}

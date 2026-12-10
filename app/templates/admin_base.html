@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="{{ lang }}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}{{ t.admin_console }} | {{ t.site_title }}{% endblock %}</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;600;700;800&family=Noto+Sans+Kannada:wght@400;600;700;800&family=Russo+One&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/css/portal.css">
+    <link rel="stylesheet" href="/static/css/admin.css">
+</head>
+<body class="admin-body dark-mode" data-live-role="admin" data-live-user-id="{{ user.id if user else '' }}">
+    <div class="admin-shell">
+        <aside id="admin-sidebar" class="admin-sidebar">
+            <div>
+                <a class="admin-brand" href="/admin/dashboard">
+                    <img src="/static/images/crest.svg" alt="" width="38" height="38">
+                    <div>
+                        <strong>{{ t.brand_top }} {{ t.brand_sub }}</strong>
+                        <small>{{ t.admin_console }}</small>
+                    </div>
+                </a>
+
+                <ul class="admin-nav-list">
+                    <li>
+                        <a href="/admin/dashboard" class="admin-nav-link {% if admin_page == 'dashboard' %}active{% endif %}">
+                            <span>{{ t.admin_nav_overview }}</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="/admin/applications" class="admin-nav-link {% if admin_page == 'applications' %}active{% endif %}">
+                            <span>{{ t.admin_nav_apps }}</span>
+                            {% if admin_counts is defined %}<span class="admin-count" data-live-count="drives">{{ admin_counts.drives }}</span>{% endif %}
+                        </a>
+                    </li>
+                    <li>
+                        <a href="/admin/submissions" class="admin-nav-link {% if admin_page == 'submissions' %}active{% endif %}">
+                            <span>{{ t.admin_nav_subs }}</span>
+                            <span class="admin-count" data-live-count="pending_subs" {% if not (admin_counts is defined and admin_counts.pending_subs > 0) %}style="display:none;"{% endif %}>{{ admin_counts.pending_subs if admin_counts is defined else 0 }}</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="/admin/announcements" class="admin-nav-link {% if admin_page == 'announcements' %}active{% endif %}">
+                            <span>{{ t.admin_nav_ann }}</span>
+                            {% if admin_counts is defined %}<span class="admin-count" data-live-count="announcements">{{ admin_counts.announcements }}</span>{% endif %}
+                        </a>
+                    </li>
+                    <li>
+                        <a href="/admin/teachers" class="admin-nav-link {% if admin_page == 'teachers' %}active{% endif %}">
+                            <span>{{ t.admin_nav_teachers }}</span>
+                            <span class="admin-count" data-live-count="pending_teachers" {% if not (admin_counts is defined and admin_counts.pending_teachers > 0) %}style="display:none;"{% endif %}>{{ admin_counts.pending_teachers if admin_counts is defined else 0 }}</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="/admin/inquiries" class="admin-nav-link {% if admin_page == 'inquiries' %}active{% endif %}">
+                            <span>{{ t.admin_nav_inquiries }}</span>
+                            <span class="admin-count" data-live-count="open_inquiries" {% if not (admin_counts is defined and admin_counts.open_inquiries > 0) %}style="display:none;"{% endif %}>{{ admin_counts.open_inquiries if admin_counts is defined else 0 }}</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="/admin/smtp" class="admin-nav-link {% if admin_page == 'smtp' %}active{% endif %}">
+                            <span>{{ t.admin_nav_smtp }}</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="/admin/account" class="admin-nav-link {% if admin_page == 'account' %}active{% endif %}">
+                            <span>{{ t.admin_nav_account }}</span>
+                        </a>
+                    </li>
+                </ul>
+            </div>
+
+            <div class="admin-sidebar-footer">
+                <a href="/" class="admin-btn admin-btn-outline admin-btn-sm">{{ t.admin_nav_public }}</a>
+                <a href="/admin/logout" class="admin-btn admin-btn-sm">{{ t.nav_logout }}</a>
+            </div>
+        </aside>
+
+        <div class="admin-main">
+            <header class="admin-topbar">
+                <div style="display:flex; align-items:center; gap:12px;">
+                    <button type="button" class="admin-menu-btn" onclick="document.getElementById('admin-sidebar').classList.toggle('open')">Menu</button>
+                    <h1 style="font-size:20px;">{% block page_heading %}{{ t.admin_console }}{% endblock %}</h1>
+                </div>
+
+                <div class="admin-topbar-actions">
+                    <span id="live-indicator" class="live-pill" title="Real-time server stream"><span class="live-dot"></span> {{ t.live_status }}</span>
+                    <span class="badge badge-verified">{{ user.name }}</span>
+                    <div class="lang-switch" aria-label="Language switcher">
+                        <a href="/set-lang/en?next={{ current_path | urlencode }}" class="{% if lang == 'en' %}active-lang{% endif %}">EN</a>
+                        <a href="/set-lang/kn?next={{ current_path | urlencode }}" class="{% if lang == 'kn' %}active-lang{% endif %}">ಕನ್ನಡ</a>
+                    </div>
+                    <button type="button" class="admin-btn admin-btn-outline admin-btn-sm" onclick="document.body.classList.toggle('dark-mode'); localStorage.setItem('societyTheme', document.body.classList.contains('dark-mode') ? 'dark' : 'light');">
+                        Theme
+                    </button>
+                </div>
+            </header>
+
+            <div class="admin-content">
+                {% if msg %}<div class="alert-banner alert-success">{{ msg }}</div>{% endif %}
+                {% if err %}<div class="alert-banner">{{ err }}</div>{% endif %}
+                {% block content %}{% endblock %}
+            </div>
+        </div>
+    </div>
+    <script defer src="/static/js/app.js"></script>
+</body>
+</html>

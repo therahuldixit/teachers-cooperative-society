@@ -1,0 +1,356 @@
+{% extends "base.html" %}
+{% block title %}{{ t.nav_handler }} | {{ t.site_title }}{% endblock %}
+
+{% block content %}
+<section id="page-hero">
+    <div aria-hidden="true" id="dark"></div>
+    <div class="container hero-content">
+        <div class="heroText">
+            <h1 id="home-h">{{ t.handler_hero_title }}</h1>
+            <h2>
+                {{ t.handler_hero_sub_1 }} <strong>{{ user.name }}</strong> {{ t.handler_hero_sub_2 }}
+            </h2>
+        </div>
+    </div>
+    <div aria-hidden="true" class="white-clip"></div>
+    <div aria-hidden="true" class="red-clip"></div>
+</section>
+
+<section class="society-section">
+    {% if msg %}<div class="alert-banner alert-success">{{ msg }}</div>{% endif %}
+    {% if err %}<div class="alert-banner">{{ err }}</div>{% endif %}
+
+    <div class="kpi-grid">
+        <div class="kpi-box">
+            <span class="kpi-num">{{ stats.open_drives }}</span>
+            <span class="kpi-label">{{ t.kpi_open_drives }}</span>
+        </div>
+        <div class="kpi-box">
+            <span class="kpi-num">{{ stats.pending_subs }}</span>
+            <span class="kpi-label">{{ t.kpi_pending_reviews }}</span>
+        </div>
+        <div class="kpi-box">
+            <span class="kpi-num">{{ stats.unverified_teachers }}</span>
+            <span class="kpi-label">{{ t.kpi_unverified_teachers }}</span>
+        </div>
+        <div class="kpi-box">
+            <span class="kpi-num">{{ stats.total_announcements }}</span>
+            <span class="kpi-label">{{ t.kpi_total_announcements }}</span>
+        </div>
+    </div>
+
+    <div class="tab-bar">
+        <button type="button" class="tab-btn {% if active_tab == 'submissions' %}active{% endif %}" data-tab-target="submissions">{{ t.tab_submissions }} ({{ submissions | length }})</button>
+        <button type="button" class="tab-btn {% if active_tab == 'drives' %}active{% endif %}" data-tab-target="drives">{{ t.tab_drives }} ({{ drives | length }})</button>
+        <button type="button" class="tab-btn {% if active_tab == 'announcements' %}active{% endif %}" data-tab-target="announcements">{{ t.tab_announcements }} ({{ announcements | length }})</button>
+        <button type="button" class="tab-btn {% if active_tab == 'teachers' %}active{% endif %}" data-tab-target="teachers">{{ t.tab_teachers }} ({{ teachers | length }})</button>
+        <button type="button" class="tab-btn {% if active_tab == 'inquiries' %}active{% endif %}" data-tab-target="inquiries">{{ t.tab_inquiries }} ({{ inquiries | length }})</button>
+        <button type="button" class="tab-btn {% if active_tab == 'smtp' %}active{% endif %}" data-tab-target="smtp">{{ t.tab_smtp }}</button>
+    </div>
+
+    <!-- TAB 1: SUBMISSIONS -->
+    <div data-tab-pane="submissions" style="display: {% if active_tab == 'submissions' %}block{% else %}none{% endif %};">
+        <div class="panel-card">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1em; margin-bottom:1.2em;">
+                <h2>{{ t.handler_subs_title }}</h2>
+                <a class="button-solid" href="/handler/submissions/export">{{ t.btn_export_csv }}</a>
+            </div>
+            {% if submissions %}
+            <div class="table-wrap">
+                <table class="society-table">
+                    <thead>
+                        <tr>
+                            <th>{{ t.th_ref }}</th>
+                            <th>{{ t.th_teacher_school }}</th>
+                            <th>{{ t.th_scheme_responses }}</th>
+                            <th>{{ t.th_decision }}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for s in submissions %}
+                        <tr>
+                            <td><strong>{{ s.reference_code }}</strong><br><span style="font-size:0.85em; opacity:0.75;">{{ s.created_at[:10] }}</span></td>
+                            <td>
+                                <strong>{{ s.teacher_name }}</strong><br>
+                                <span style="font-size:0.85em;">{{ s.school_name }} ({{ s.teacher_code }})</span><br>
+                                <span style="font-size:0.82em; opacity:0.8;">{{ zone_labels.get(s.district, s.district) }}</span>
+                            </td>
+                            <td>
+                                <strong>{{ s.drive_title }}</strong>
+                                <ul style="margin:0.4em 0; padding-left:1.1em; font-size:0.88em;">
+                                    {% for k, v in s.form_data.items() %}
+                                        <li><strong>{{ k | replace('_', ' ') | title }}:</strong> {{ v }}</li>
+                                    {% endfor %}
+                                </ul>
+                                {% if s.attachment_filename %}
+                                    <a href="/uploads/{{ s.attachment_filename }}" style="color:var(--primary); font-weight:700;">{{ t.btn_view_attachment }}</a>
+                                {% endif %}
+                            </td>
+                            <td style="min-width:16em;">
+                                <form method="post" action="/handler/submissions/{{ s.id }}/review" class="society-form" style="margin:0;">
+                                    <select name="status" style="margin-bottom:0.5em;">
+                                        {% for st in ['submitted', 'under_review', 'approved', 'needs_info', 'rejected'] %}
+                                            <option value="{{ st }}" {% if s.status == st %}selected{% endif %}>{{ status_labels.get(st, st) }}</option>
+                                        {% endfor %}
+                                    </select>
+                                    <textarea name="handler_notes" rows="2">{{ s.handler_notes }}</textarea>
+                                    <button type="submit" class="tab-btn active" style="margin-top:0.5em; width:100%;">{{ t.btn_save_decision }}</button>
+                                </form>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+                <p>{{ t.no_subs_yet }}</p>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- TAB 2: RELEASE & MANAGE APPLICATIONS -->
+    <div data-tab-pane="drives" style="display: {% if active_tab == 'drives' %}block{% else %}none{% endif %};">
+        <div class="form-grid-2">
+            <div class="panel-card">
+                <span class="badge" style="margin-bottom:0.8em;">{{ t.badge_new_release }}</span>
+                <h2 style="margin-bottom:0.6em;">{{ t.handler_release_title }}</h2>
+                <form method="post" action="/handler/drives/create" class="society-form">
+                    <label for="d_title">{{ t.lbl_app_title_req }}</label>
+                    <input id="d_title" name="title" type="text" required>
+
+                    <label for="d_category">{{ t.lbl_cat_req }}</label>
+                    <select id="d_category" name="category" required>
+                        {% for raw_c, disp_c in cat_labels.items() %}
+                            <option value="{{ raw_c }}">{{ disp_c }}</option>
+                        {% endfor %}
+                    </select>
+
+                    <label for="d_summary">{{ t.lbl_summary_req }}</label>
+                    <textarea id="d_summary" name="summary" rows="3" required></textarea>
+
+                    <label for="d_eligibility">{{ t.lbl_elig_req }}</label>
+                    <input id="d_eligibility" name="eligibility" type="text" required>
+
+                    <label for="d_deadline">{{ t.lbl_deadline_req }}</label>
+                    <input id="d_deadline" name="deadline" type="date" required>
+
+                    <label for="d_fields">{{ t.lbl_custom_fields }}</label>
+                    <p style="font-size:0.75em; opacity:0.8; margin:0 0 0.5em;">{{ t.handler_fields_hint }}</p>
+                    <textarea id="d_fields" name="field_labels" rows="12" required>{{ standard_fields_text }}</textarea>
+
+                    <label style="display:flex; align-items:center; gap:0.6em; margin-top:1em; text-transform:none;">
+                        <input type="checkbox" name="is_featured" value="1" checked> {{ t.lbl_feature_home }}
+                    </label>
+
+                    <div style="margin-top:1.5em;">
+                        <button type="submit" class="button-solid">{{ t.btn_release_app }}</button>
+                    </div>
+                </form>
+            </div>
+
+            <div class="panel-card">
+                <span class="badge" style="margin-bottom:0.8em;">{{ t.badge_existing_drives }}</span>
+                <h2 style="margin-bottom:0.6em;">{{ t.handler_manage_drives }}</h2>
+                {% if drives %}
+                    {% for d in drives %}
+                    <div style="padding:0.9em 0; border-bottom:1px solid rgba(150,150,150,0.22); display:flex; justify-content:space-between; align-items:center; gap:1em; flex-wrap:wrap;">
+                        <div>
+                            <span class="badge badge-{{ d.status }}">{{ d.display_status }}</span>
+                            <strong style="display:block; margin-top:0.3em;">{{ d.title }}</strong>
+                            <span style="font-size:0.78em; opacity:0.8;">{{ d.display_category }} &bull; {{ t.lbl_deadline }} {{ d.deadline }}</span>
+                        </div>
+                        <div style="display:flex; gap:0.5em;">
+                            <form method="post" action="/handler/drives/{{ d.id }}/toggle">
+                                <button type="submit" class="tab-btn">{% if d.status == 'open' %}{{ t.btn_close }}{% else %}{{ t.btn_reopen }}{% endif %}</button>
+                            </form>
+                            <form method="post" action="/handler/drives/{{ d.id }}/delete">
+                                <button type="submit" class="tab-btn">{{ t.btn_delete }}</button>
+                            </form>
+                        </div>
+                    </div>
+                    {% endfor %}
+                {% else %}
+                    <p>{{ t.no_drives_handler }}</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- TAB 3: ANNOUNCEMENTS PUBLISHER -->
+    <div data-tab-pane="announcements" style="display: {% if active_tab == 'announcements' %}block{% else %}none{% endif %};">
+        <div class="form-grid-2">
+            <div class="panel-card">
+                <span class="badge" style="margin-bottom:0.8em;">{{ t.badge_broadcast }}</span>
+                <h2 style="margin-bottom:0.6em;">{{ t.handler_publish_ann }}</h2>
+                <form method="post" action="/handler/announcements/create" class="society-form">
+                    <label for="a_title">{{ t.lbl_ann_headline }}</label>
+                    <input id="a_title" name="title" type="text" required>
+
+                    <label for="a_cat">{{ t.lbl_cat_req }}</label>
+                    <select id="a_cat" name="category" required>
+                        <option value="notice">{{ status_labels['notice'] }}</option>
+                        <option value="urgent">{{ status_labels['urgent'] }}</option>
+                        <option value="circular">{{ status_labels['circular'] }}</option>
+                        <option value="event">{{ status_labels['event'] }}</option>
+                    </select>
+
+                    <label for="a_sum">{{ t.lbl_short_summary }}</label>
+                    <textarea id="a_sum" name="summary" rows="2" required></textarea>
+
+                    <label for="a_content">{{ t.lbl_full_body }}</label>
+                    <textarea id="a_content" name="content" rows="5" required></textarea>
+
+                    <label style="display:flex; align-items:center; gap:0.6em; margin-top:1em; text-transform:none;">
+                        <input type="checkbox" name="is_pinned" value="1"> {{ t.lbl_pin_top }}
+                    </label>
+
+                    <div style="margin-top:1.5em;">
+                        <button type="submit" class="button-solid">{{ t.btn_publish_now }}</button>
+                    </div>
+                </form>
+            </div>
+
+            <div class="panel-card">
+                <span class="badge" style="margin-bottom:0.8em;">{{ t.badge_published_board }}</span>
+                <h2 style="margin-bottom:0.6em;">{{ t.handler_manage_ann }}</h2>
+                {% for a in announcements %}
+                <div style="padding:0.9em 0; border-bottom:1px solid rgba(150,150,150,0.22);">
+                    <div style="display:flex; justify-content:space-between; align-items:center; gap:0.6em; flex-wrap:wrap;">
+                        <div>
+                            <span class="badge {% if a.category == 'urgent' %}badge-urgent{% endif %}">{{ a.display_category }}</span>
+                            {% if a.is_pinned %}<span class="badge">{{ t.badge_pinned }}</span>{% endif %}
+                            <strong style="display:block; margin-top:0.3em;">{{ a.title }}</strong>
+                            <span style="font-size:0.78em; opacity:0.75;">{{ a.published_at[:10] }}</span>
+                        </div>
+                        <div style="display:flex; gap:0.5em;">
+                            <form method="post" action="/handler/announcements/{{ a.id }}/pin">
+                                <button type="submit" class="tab-btn">{% if a.is_pinned %}{{ t.btn_unpin }}{% else %}{{ t.btn_pin }}{% endif %}</button>
+                            </form>
+                            <form method="post" action="/handler/announcements/{{ a.id }}/delete">
+                                <button type="submit" class="tab-btn">{{ t.btn_delete }}</button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+
+    <!-- TAB 4: VERIFY TEACHERS -->
+    <div data-tab-pane="teachers" style="display: {% if active_tab == 'teachers' %}block{% else %}none{% endif %};">
+        <div class="panel-card">
+            <h2 style="margin-bottom:1em;">{{ t.handler_verify_dir }}</h2>
+            <div class="table-wrap">
+                <table class="society-table">
+                    <thead>
+                        <tr>
+                            <th>{{ t.th_teacher }}</th>
+                            <th>{{ t.th_school_code }}</th>
+                            <th>{{ t.th_zone_subject }}</th>
+                            <th>{{ t.th_status }}</th>
+                            <th>{{ t.th_action }}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for tch in teachers %}
+                        <tr>
+                            <td><strong>{{ tch.name }}</strong><br><span style="font-size:0.85em;">{{ tch.email or '—' }}{% if tch.mobile %} &bull; {{ tch.mobile }}{% endif %}</span></td>
+                            <td>{{ tch.school_name }}<br><code>{{ tch.teacher_code }}</code></td>
+                            <td>{{ zone_labels.get(tch.district, tch.district) }}<br><span style="font-size:0.85em;">{{ tch.subject_grade }} ({{ tch.years_experience }})</span></td>
+                            <td>
+                                {% if tch.is_verified %}
+                                    <span class="badge badge-verified">{{ t.badge_verified }}</span>
+                                {% else %}
+                                    <span class="badge badge-under_review">{{ t.badge_pending }}</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <form method="post" action="/handler/teachers/{{ tch.id }}/verify">
+                                    <button type="submit" class="tab-btn {% if not tch.is_verified %}active{% endif %}">
+                                        {% if tch.is_verified %}{{ t.btn_revoke }}{% else %}{{ t.btn_verify_teacher }}{% endif %}
+                                    </button>
+                                </form>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- TAB 5: INQUIRIES -->
+    <div data-tab-pane="inquiries" style="display: {% if active_tab == 'inquiries' %}block{% else %}none{% endif %};">
+        <div class="panel-card">
+            <h2 style="margin-bottom:1em;">{{ t.handler_inquiries_title }}</h2>
+            {% if inquiries %}
+                {% for inq in inquiries %}
+                <div style="padding:0.9em 0; border-bottom:1px solid rgba(150,150,150,0.22);">
+                    <strong>{{ inq.subject }}</strong> &mdash; {{ inq.name }} ({{ inq.email }})
+                    {% if inq.school_name %} &bull; {{ inq.school_name }}{% endif %}
+                    <p style="margin-top:0.4em; margin-bottom:0.2em;">{{ inq.message }}</p>
+                    <span style="font-size:0.75em; opacity:0.7;">{{ inq.created_at }}</span>
+                </div>
+                {% endfor %}
+            {% else %}
+                <p>{{ t.no_inquiries_yet }}</p>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- TAB 6: ZERO-COST SMTP EMAIL SETUP -->
+    <div data-tab-pane="smtp" style="display: {% if active_tab == 'smtp' %}block{% else %}none{% endif %};">
+        <div class="form-grid-2">
+            <div class="panel-card">
+                <span class="badge {% if smtp_configured %}badge-verified{% else %}badge-under_review{% endif %}" style="margin-bottom:0.8em;">
+                    {% if smtp_configured %}SMTP Active{% else %}Not Configured (Local Outbox Mode){% endif %}
+                </span>
+                <h2 style="margin-bottom:0.6em;">{{ t.smtp_title }}</h2>
+                <p style="font-size:0.82em;">{{ t.smtp_free_guide }}</p>
+                <form method="post" action="/handler/smtp/save" class="society-form">
+                    <label for="smtp_host">{{ t.smtp_host_lbl }}</label>
+                    <input id="smtp_host" name="smtp_host" type="text" value="{{ smtp_cfg.smtp_host or 'smtp.gmail.com' }}" required>
+
+                    <label for="smtp_port">{{ t.smtp_port_lbl }}</label>
+                    <input id="smtp_port" name="smtp_port" type="text" value="{{ smtp_cfg.smtp_port or '587' }}" required>
+
+                    <label for="smtp_user">{{ t.smtp_user_lbl }}</label>
+                    <input id="smtp_user" name="smtp_user" type="email" value="{{ smtp_cfg.smtp_user }}" placeholder="yoursociety@gmail.com" required>
+
+                    <label for="smtp_pass">{{ t.smtp_pass_lbl }}</label>
+                    <div class="password-wrap">
+                        <input id="smtp_pass" name="smtp_pass" type="password" placeholder="{% if smtp_cfg.smtp_pass %}•••••••• (leave blank to keep existing){% else %}16-char Google App Password{% endif %}">
+                        <button type="button" class="toggle-password-btn" aria-label="{{ t.show_password }}" title="{{ t.show_password }}" data-show-label="{{ t.show_password }}" data-hide-label="{{ t.hide_password }}">
+                            <svg data-eye-open width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                            <svg data-eye-closed width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none;"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+                        </button>
+                    </div>
+
+                    <label for="smtp_from">{{ t.smtp_from_lbl }}</label>
+                    <input id="smtp_from" name="smtp_from" type="text" value="{{ smtp_cfg.smtp_from }}" placeholder="Teacher's Co-operative Society <yoursociety@gmail.com>">
+
+                    <div style="margin-top:1.5em;">
+                        <button type="submit" class="button-solid">{{ t.btn_save_smtp }}</button>
+                    </div>
+                </form>
+            </div>
+
+            <div class="panel-card">
+                <span class="badge" style="margin-bottom:0.8em;">Verify Inbox Delivery</span>
+                <h2 style="margin-bottom:0.6em;">{{ t.btn_test_smtp }}</h2>
+                <p style="font-size:0.82em;">
+                    Send a test message to verify your free Gmail SMTP settings deliver straight to your mail inbox.
+                </p>
+                <form method="post" action="/handler/smtp/test" class="society-form">
+                    <label for="test_to">Recipient Email Address *</label>
+                    <input id="test_to" name="test_to" type="email" required placeholder="yourpersonal@gmail.com">
+                    <div style="margin-top:1.5em;">
+                        <button type="submit" class="button-solid">{{ t.btn_test_smtp }}</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

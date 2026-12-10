@@ -1,0 +1,71 @@
+{% extends "admin_base.html" %}
+{% block title %}{{ t.admin_nav_smtp }} | {{ t.admin_console }}{% endblock %}
+{% block page_heading %}{{ t.admin_nav_smtp }}{% endblock %}
+
+{% block content %}
+<div class="form-grid-2">
+    <div class="admin-panel">
+        <span class="badge {% if smtp_configured %}badge-verified{% else %}badge-under_review{% endif %}" style="margin-bottom:10px;">
+            {% if smtp_configured %}SMTP Active{% else %}Not Configured (Local Outbox Mode){% endif %}
+        </span>
+        <h2 style="font-size:18px; margin-bottom:8px;">{{ t.smtp_title }}</h2>
+        <p style="font-size:13px;">{{ t.smtp_free_guide }}</p>
+        <ol style="font-size:12px; opacity:0.88; padding-left:18px; margin:0 0 12px; line-height:1.55;">
+            <li>Open your Google Account &rarr; <strong>Security</strong> &rarr; enable <strong>2-Step Verification</strong>.</li>
+            <li>Go to <strong>Security &rarr; App passwords</strong> (<code>myaccount.google.com/apppasswords</code>).</li>
+            <li>Create an app password named <em>Teacher Society</em> (16 characters; spaces are removed automatically).</li>
+            <li>Paste that Gmail &amp; 16-character App Password below and click <strong>Save Email Settings</strong>.</li>
+        </ol>
+
+        <form method="post" action="/admin/smtp/save" class="society-form">
+            <label for="smtp_host">{{ t.smtp_host_lbl }}</label>
+            <input id="smtp_host" name="smtp_host" type="text" value="{{ smtp_cfg.smtp_host or 'smtp.gmail.com' }}" required>
+
+            <label for="smtp_port">{{ t.smtp_port_lbl }}</label>
+            <input id="smtp_port" name="smtp_port" type="text" value="{{ smtp_cfg.smtp_port or '587' }}" required>
+
+            <label for="smtp_user">{{ t.smtp_user_lbl }}</label>
+            <input id="smtp_user" name="smtp_user" type="email" value="{{ smtp_cfg.smtp_user }}" placeholder="yoursociety@gmail.com" required>
+
+            <label for="smtp_pass">{{ t.smtp_pass_lbl }}</label>
+            <div class="password-wrap">
+                <input id="smtp_pass" name="smtp_pass" type="password" placeholder="{% if smtp_cfg.smtp_pass %}•••••••• (leave blank to keep existing){% else %}16-char Google App Password{% endif %}">
+                <button type="button" class="toggle-password-btn" aria-label="{{ t.show_password }}" title="{{ t.show_password }}" data-show-label="{{ t.show_password }}" data-hide-label="{{ t.hide_password }}">
+                    <svg data-eye-open width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                    <svg data-eye-closed width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none;"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+                </button>
+            </div>
+
+            <label for="smtp_from">{{ t.smtp_from_lbl }}</label>
+            <input id="smtp_from" name="smtp_from" type="text" value="{{ smtp_cfg.smtp_from }}" placeholder="Teacher's Co-operative Society <yoursociety@gmail.com>">
+
+            <label for="public_base_url">App / Reset Link Base URL (for Phone &amp; Online Access)</label>
+            <input id="public_base_url" name="public_base_url" type="text" value="{{ public_base_url }}" placeholder="{{ detected_lan_url }}">
+
+            <div style="margin-top:18px;">
+                <button type="submit" class="admin-btn">{{ t.btn_save_smtp }}</button>
+            </div>
+        </form>
+    </div>
+
+    <div class="admin-panel">
+        <span class="badge" style="margin-bottom:10px;">Verify Inbox Delivery</span>
+        <h2 style="font-size:18px; margin-bottom:8px;">{{ t.btn_test_smtp }}</h2>
+        <p style="font-size:13px;">Send a test email to confirm your free Gmail SMTP settings deliver straight to your inbox.</p>
+        <form method="post" action="/admin/smtp/test" class="society-form" style="margin-bottom:22px;">
+            <label for="test_to">Recipient Email Address *</label>
+            <input id="test_to" name="test_to" type="email" required placeholder="yourpersonal@gmail.com">
+            <div style="margin-top:14px;">
+                <button type="submit" class="admin-btn">{{ t.btn_test_smtp }}</button>
+            </div>
+        </form>
+
+        <h3 style="font-size:15px; margin-bottom:8px;">{{ t.admin_outbox_title }}</h3>
+        {% if outbox_tail %}
+            <pre class="outbox-pre">{{ outbox_tail }}</pre>
+        {% else %}
+            <p style="font-size:13px; opacity:0.75; margin:0;">No locally logged emails yet.</p>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

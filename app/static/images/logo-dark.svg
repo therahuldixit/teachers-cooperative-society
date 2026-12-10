@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 78" fill="none">
+  <rect x="4" y="10" width="56" height="56" rx="4" fill="#fa2044"/>
+  <rect x="9" y="15" width="46" height="46" rx="2" stroke="#ffffff" stroke-width="2" fill="none"/>
+  <path d="M32 22L48 29.5L32 37L16 29.5L32 22Z" fill="#ffffff"/>
+  <path d="M22 33.5V44.5C22 44.5 26 49 32 49C38 49 42 44.5 42 44.5V33.5L32 38.2L22 33.5Z" fill="#ffffff" fill-opacity="0.92"/>
+  <text x="74" y="39" font-family="'Russo One', sans-serif" font-size="22" fill="#ffffff" letter-spacing="1.2">RADHAKRISHNAN</text>
+  <text x="74" y="60" font-family="'Barlow', sans-serif" font-weight="700" font-size="13.5" fill="#fa2044" letter-spacing="2.4">TEACHERS SOCIETY</text>
+</svg>

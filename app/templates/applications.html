@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}{{ t.nav_applications }} | {{ t.site_title }}{% endblock %}
+
+{% block content %}
+<section id="page-hero">
+    <div aria-hidden="true" id="dark"></div>
+    <div class="container hero-content">
+        <div class="heroText">
+            <h1 id="home-h">{{ t.apps_hero_title }}</h1>
+            <h2>
+                {{ t.apps_hero_sub }} <strong>{{ t.apps_hero_strong }}</strong> {{ t.apps_hero_post }}
+            </h2>
+        </div>
+    </div>
+    <div aria-hidden="true" class="white-clip"></div>
+    <div aria-hidden="true" class="red-clip"></div>
+</section>
+
+<section class="society-section">
+    <div class="filter-bar">
+        {% for st in ['all', 'open', 'closed'] %}
+            <a href="/applications?status={{ st }}&category={{ selected_category }}"
+               class="tab-btn {% if selected_status == st %}active{% endif %}"
+               style="text-decoration:none;">
+                {{ status_labels[st] }}
+            </a>
+        {% endfor %}
+        <span style="opacity:0.5;">|</span>
+        <a href="/applications?status={{ selected_status }}&category=all"
+           class="tab-btn {% if selected_category == 'all' %}active{% endif %}"
+           style="text-decoration:none;">{{ t.filter_all_cats }}</a>
+        {% for cat in categories %}
+            <a href="/applications?status={{ selected_status }}&category={{ cat | urlencode }}"
+               class="tab-btn {% if selected_category == cat %}active{% endif %}"
+               style="text-decoration:none;">{{ cat_labels.get(cat, cat) }}</a>
+        {% endfor %}
+    </div>
+
+    {% if drives %}
+        <div class="cards-grid-3">
+            {% for d in drives %}
+            <div class="panel-card" style="display:flex; flex-direction:column; justify-content:space-between; margin-bottom:0;">
+                <div>
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.8em;">
+                        <span class="badge">{{ d.display_category }}</span>
+                        <span class="badge badge-{{ d.status }}">{{ d.display_status }}</span>
+                    </div>
+                    <h2 style="font-size:1.2em; margin-bottom:0.6em;">{{ d.title }}</h2>
+                    <p style="font-size:0.82em;">{{ d.summary }}</p>
+                    <p style="font-size:0.78em;"><strong>{{ t.lbl_eligibility }}</strong> {{ d.eligibility }}</p>
+                    <p style="font-size:0.78em;"><strong>{{ t.lbl_deadline }}</strong> {{ d.deadline }}</p>
+                </div>
+                <div style="margin-top:1.2em;">
+                    <a class="button-solid" href="/applications/{{ d.id }}">
+                        {% if d.status == 'open' %}{{ t.btn_view_apply }}{% else %}{{ t.btn_view_details }}{% endif %}
+                    </a>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    {% else %}
+        <div class="panel-card">
+            <p>{{ t.apps_empty }}</p>
+        </div>
+    {% endif %}
+</section>
+{% endblock %}

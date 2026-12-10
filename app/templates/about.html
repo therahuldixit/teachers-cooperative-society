@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}{{ t.nav_about }} | {{ t.site_title }}{% endblock %}
+
+{% block content %}
+<section id="page-hero">
+    <div aria-hidden="true" id="dark"></div>
+    <div class="container hero-content">
+        <div class="heroText">
+            <h1 id="home-h">{{ t.about_page_hero_title }}</h1>
+            <h2>
+                {{ t.about_page_hero_sub }} <strong>{{ t.about_page_hero_strong }}</strong>.
+            </h2>
+        </div>
+    </div>
+    <div aria-hidden="true" class="white-clip"></div>
+    <div aria-hidden="true" class="red-clip"></div>
+</section>
+
+<section class="society-section">
+    <div class="panel-card">
+        <span class="badge" style="margin-bottom:0.8em;">{{ t.about_charter_badge }}</span>
+        <h2 style="margin-bottom:0.6em;">{{ t.about_charter_title }}</h2>
+        <p>{{ t.about_charter_p1 }}</p>
+        <p>{{ t.about_charter_p2 }}</p>
+    </div>
+
+    <div class="panel-card">
+        <span class="badge" style="margin-bottom:0.8em;">{{ t.about_faq_badge }}</span>
+        <h2 style="margin-bottom:0.8em;">{{ t.about_faq_title }}</h2>
+
+        <div class="faq-item open">
+            <button type="button" class="faq-btn">{{ t.faq1_q }} <span>+</span></button>
+            <div class="faq-answer"><p>{{ t.faq1_a }}</p></div>
+        </div>
+        <div class="faq-item">
+            <button type="button" class="faq-btn">{{ t.faq2_q }} <span>+</span></button>
+            <div class="faq-answer"><p>{{ t.faq2_a }}</p></div>
+        </div>
+        <div class="faq-item">
+            <button type="button" class="faq-btn">{{ t.faq3_q }} <span>+</span></button>
+            <div class="faq-answer"><p>{{ t.faq3_a }}</p></div>
+        </div>
+    </div>
+</section>
+{% endblock %}

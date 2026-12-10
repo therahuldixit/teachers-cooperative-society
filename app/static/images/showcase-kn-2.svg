@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 420" fill="none">
+  <rect width="600" height="420" fill="#181616"/>
+  <polygon points="0,420 600,260 600,420" fill="#9b021c" fill-opacity="0.35"/>
+  <rect x="180" y="150" width="240" height="165" rx="10" fill="#232323" stroke="#fa2044" stroke-width="3"/>
+  <circle cx="245" cy="215" r="28" fill="#fa2044"/>
+  <rect x="295" y="195" width="95" height="14" rx="3" fill="#ffffff"/>
+  <rect x="295" y="222" width="75" height="10" rx="3" fill="#fa2044"/>
+  <rect x="210" y="268" width="180" height="16" rx="4" fill="#3c3c3c"/>
+  <text x="40" y="64" font-family="'Noto Sans Kannada', sans-serif" font-weight="800" font-size="22" fill="#fa2044">02 / ಡಿಜಿಟಲ್ ಶಿಕ್ಷಕರ ಗುರುತು</text>
+  <text x="40" y="96" font-family="'Noto Sans Kannada', sans-serif" font-weight="600" font-size="16" fill="#ffffff" fill-opacity="0.85">ಪರಿಶೀಲಿತ ಶಾಲಾ ಬೋಧಕ ಗುರುತಿನ ಚೀಟಿ</text>
+</svg>

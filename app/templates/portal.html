@@ -1,0 +1,141 @@
+{% extends "base.html" %}
+{% block title %}{{ t.nav_portal }} | {{ t.site_title }}{% endblock %}
+
+{% block content %}
+<section id="page-hero">
+    <div aria-hidden="true" id="dark"></div>
+    <div class="container hero-content">
+        <div class="heroText">
+            <h1 id="home-h">{{ t.portal_welcome }} {{ user.name }}</h1>
+            <h2>
+                <strong>{{ user.school_name }}</strong> &bull; {{ t.portal_teacher_code }} {{ user.teacher_code }} &bull; {{ zone_labels.get(user.district, user.district) }}
+            </h2>
+            <div style="margin-top:1em;">
+                {% if user.is_verified %}
+                    <span class="badge badge-verified">{{ t.badge_verified_school_teacher }}</span>
+                {% else %}
+                    <span class="badge badge-under_review">{{ t.badge_pending_verification }}</span>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    <div aria-hidden="true" class="white-clip"></div>
+    <div aria-hidden="true" class="red-clip"></div>
+</section>
+
+<section class="society-section">
+    {% if msg %}<div class="alert-banner alert-success">{{ msg }}</div>{% endif %}
+    {% if err %}<div class="alert-banner">{{ err }}</div>{% endif %}
+
+    <div class="kpi-grid">
+        <div class="kpi-box">
+            <span class="kpi-num" data-live-kpi="my_subs">{{ submissions | length }}</span>
+            <span class="kpi-label">{{ t.kpi_my_subs }}</span>
+        </div>
+        <div class="kpi-box">
+            <span class="kpi-num" data-live-kpi="pending_cnt">{{ pending_cnt }}</span>
+            <span class="kpi-label">{{ t.kpi_in_review }}</span>
+        </div>
+        <div class="kpi-box">
+            <span class="kpi-num" data-live-kpi="approved_cnt">{{ approved_cnt }}</span>
+            <span class="kpi-label">{{ t.kpi_approved }}</span>
+        </div>
+        <div class="kpi-box">
+            <span class="kpi-num" data-live-kpi="open_drives">{{ open_drives | length }}</span>
+            <span class="kpi-label">{{ t.kpi_open_schemes }}</span>
+        </div>
+    </div>
+
+    <div class="panel-card">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1em; margin-bottom:1.2em;">
+            <div>
+                <span class="badge">{{ t.badge_my_apps }}</span>
+                <h2 style="margin-top:0.4em;">{{ t.portal_history_title }}</h2>
+            </div>
+            <a class="button-solid" href="/applications">{{ t.btn_apply_new_scheme }}</a>
+        </div>
+
+        {% if submissions %}
+        <div class="table-wrap">
+            <table class="society-table">
+                <thead>
+                    <tr>
+                        <th>{{ t.th_ref }}</th>
+                        <th>{{ t.th_scheme }}</th>
+                        <th>{{ t.th_status }}</th>
+                        <th>{{ t.th_remarks }}</th>
+                        <th>{{ t.th_attachment }}</th>
+                        <th>{{ t.th_submitted }}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for s in submissions %}
+                    <tr>
+                        <td><strong>{{ s.reference_code }}</strong></td>
+                        <td>
+                            <a href="/applications/{{ s.drive_id }}" style="color:var(--primary); font-weight:700; text-decoration:none;">{{ s.drive_title }}</a>
+                            <div style="font-size:0.85em; opacity:0.8;">{{ cat_labels.get(s.drive_category, s.drive_category) }}</div>
+                        </td>
+                        <td><span class="badge badge-{{ s.status }}">{{ status_labels.get(s.status, s.status) }}</span></td>
+                        <td>{{ s.handler_notes or t.awaiting_review }}</td>
+                        <td>
+                            {% if s.attachment_filename %}
+                                <a href="/uploads/{{ s.attachment_filename }}" style="color:var(--primary); font-weight:700;">{{ t.btn_download }}</a>
+                            {% else %}
+                                &mdash;
+                            {% endif %}
+                        </td>
+                        <td>{{ s.created_at[:10] }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+            <p>{{ t.portal_no_subs }}</p>
+        {% endif %}
+    </div>
+
+    <div class="form-grid-2">
+        <div class="panel-card">
+            <span class="badge" style="margin-bottom:0.8em;">{{ t.badge_latest_notices }}</span>
+            <h2 style="margin-bottom:0.8em;">{{ t.portal_notices_title }}</h2>
+            {% for a in announcements %}
+                <div style="padding:0.7em 0; border-bottom:1px solid rgba(150,150,150,0.2);">
+                    <span class="badge {% if a.category == 'urgent' %}badge-urgent{% endif %}" style="margin-right:0.5em;">{{ a.display_category }}</span>
+                    <a href="/announcements/{{ a.id }}" style="font-weight:700; text-decoration:none;">{{ a.title }}</a>
+                    <div style="font-size:0.78em; opacity:0.75;">{{ a.published_at[:10] }}</div>
+                </div>
+            {% endfor %}
+        </div>
+
+        <div class="panel-card">
+            <span class="badge" style="margin-bottom:0.8em;">{{ t.badge_educator_profile }}</span>
+            <h2 style="margin-bottom:0.6em;">{{ t.portal_profile_title }}</h2>
+            <form method="post" action="/portal/profile" class="society-form">
+                <label for="email">{{ t.lbl_email_opt }}</label>
+                <input id="email" name="email" type="email" value="{{ user.email or '' }}">
+
+                <label for="mobile">{{ t.lbl_mobile_opt }}</label>
+                <input id="mobile" name="mobile" type="text" value="{{ user.mobile or '' }}">
+
+                <label for="school_name">{{ t.lbl_school_name }}</label>
+                <input id="school_name" name="school_name" type="text" value="{{ user.school_name }}" required>
+
+                <label for="district">{{ t.lbl_zone_district }}</label>
+                <input id="district" name="district" type="text" value="{{ user.district }}" required>
+
+                <label for="subject_grade">{{ t.lbl_subject_grade }}</label>
+                <input id="subject_grade" name="subject_grade" type="text" value="{{ user.subject_grade }}" required>
+
+                <label for="years_experience">{{ t.lbl_years_service }}</label>
+                <input id="years_experience" name="years_experience" type="number" min="0" value="{{ user.years_experience }}" required>
+
+                <div style="margin-top:1.4em;">
+                    <button type="submit" class="button-solid">{{ t.btn_save_profile }}</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</section>
+{% endblock %}

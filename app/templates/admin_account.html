@@ -1,0 +1,123 @@
+{% extends "admin_base.html" %}
+{% block title %}{{ t.admin_nav_account }} | {{ t.admin_console }}{% endblock %}
+{% block page_heading %}{{ t.admin_nav_account }}{% endblock %}
+
+{% block content %}
+<div class="form-grid-2">
+    <div class="admin-panel">
+        <span class="badge" style="margin-bottom:10px;">{{ t.admin_console }}</span>
+        <h2 style="font-size:18px; margin-bottom:12px;">{{ t.admin_profile_title }}</h2>
+        <form method="post" action="/admin/account/update" class="society-form">
+            <label for="adm_name">{{ t.lbl_full_name }}</label>
+            <input id="adm_name" name="name" type="text" value="{{ user.name }}" required>
+
+            <label for="adm_email">{{ t.lbl_email_opt }}</label>
+            <input id="adm_email" name="email" type="email" value="{{ user.email or '' }}" placeholder="admin@society.org">
+
+            <label for="adm_mobile">{{ t.lbl_mobile_opt }}</label>
+            <input id="adm_mobile" name="mobile" type="text" value="{{ user.mobile or '' }}" placeholder="98XXXXXXXX">
+
+            <label for="adm_role_title">Office / Designation</label>
+            <input id="adm_role_title" name="subject_grade" type="text" value="{{ user.subject_grade }}" required>
+
+            <label for="adm_new_pw">New Password (leave blank to keep current)</label>
+            <div class="password-wrap">
+                <input id="adm_new_pw" name="new_password" type="password" minlength="6" placeholder="Min 6 characters">
+                <button type="button" class="toggle-password-btn" aria-label="{{ t.show_password }}" title="{{ t.show_password }}" data-show-label="{{ t.show_password }}" data-hide-label="{{ t.hide_password }}">
+                    <svg data-eye-open width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                    <svg data-eye-closed width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none;"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+                </button>
+            </div>
+
+            <div style="margin-top:16px;">
+                <button type="submit" class="admin-btn">{{ t.btn_save_profile }}</button>
+            </div>
+        </form>
+    </div>
+
+    <div class="admin-panel">
+        <span class="badge" style="margin-bottom:10px;">Team Access</span>
+        <h2 style="font-size:18px; margin-bottom:12px;">{{ t.admin_add_handler }}</h2>
+        <form method="post" action="/admin/account/add-handler" class="society-form">
+            <label for="new_adm_name">{{ t.lbl_full_name }}</label>
+            <input id="new_adm_name" name="name" type="text" required placeholder="e.g., Treasurer / President Name">
+
+            <div class="form-grid-2" style="gap:10px;">
+                <div>
+                    <label for="new_adm_email">{{ t.lbl_email_opt }}</label>
+                    <input id="new_adm_email" name="email" type="email" placeholder="treasurer@society.org">
+                </div>
+                <div>
+                    <label for="new_adm_mobile">{{ t.lbl_mobile_opt }}</label>
+                    <input id="new_adm_mobile" name="mobile" type="text" placeholder="98XXXXXXXX">
+                </div>
+            </div>
+
+            <label for="new_adm_role">Office / Designation</label>
+            <input id="new_adm_role" name="subject_grade" type="text" value="Society Administrator" required>
+
+            <label for="new_adm_pw">{{ t.lbl_password_min }}</label>
+            <div class="password-wrap">
+                <input id="new_adm_pw" name="password" type="password" required minlength="6">
+                <button type="button" class="toggle-password-btn" aria-label="{{ t.show_password }}" title="{{ t.show_password }}" data-show-label="{{ t.show_password }}" data-hide-label="{{ t.hide_password }}">
+                    <svg data-eye-open width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                    <svg data-eye-closed width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none;"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+                </button>
+            </div>
+
+            <div style="margin-top:16px;">
+                <button type="submit" class="admin-btn">{{ t.admin_add_handler }}</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="admin-panel">
+    <h2 style="font-size:18px; margin-bottom:12px;">{{ t.admin_team_title }} ({{ admins | length }})</h2>
+    <div class="table-wrap">
+        <table class="admin-table">
+            <thead>
+                <tr>
+                    <th>Name</th>
+                    <th>Contact</th>
+                    <th>Designation</th>
+                    <th>{{ t.th_action }}</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for adm in admins %}
+                <tr>
+                    <td>
+                        <strong>{{ adm.name }}</strong>
+                        {% if adm.id == user.id %}<span class="badge badge-verified" style="margin-left:6px;">YOU</span>{% endif %}
+                    </td>
+                    <td>{{ adm.email or '—' }}{% if adm.mobile %} &bull; {{ adm.mobile }}{% endif %}</td>
+                    <td>{{ adm.subject_grade }}</td>
+                    <td>
+                        {% if adm.id != user.id and admins | length > 1 %}
+                        <form method="post" action="/admin/account/delete-handler/{{ adm.id }}">
+                            <button type="submit" class="admin-btn admin-btn-sm">{{ t.btn_delete }}</button>
+                        </form>
+                        {% else %}
+                        &mdash;
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+{% if sample_teacher_count > 0 %}
+<div class="admin-panel" style="border-left:4px solid var(--primary);">
+    <h2 style="font-size:17px; margin-bottom:6px;">{{ t.admin_sample_cleanup_title }} ({{ sample_teacher_count }})</h2>
+    <p style="font-size:13px; opacity:0.85; margin:0 0 12px;">
+        Legacy placeholder teacher records (such as initial test rows) are still present in the database. Click below to remove those sample accounts while preserving real teachers and live society applications.
+    </p>
+    <form method="post" action="/admin/account/purge-samples">
+        <button type="submit" class="admin-btn admin-btn-sm">{{ t.admin_sample_cleanup_btn }}</button>
+    </form>
+</div>
+{% endif %}
+{% endblock %}

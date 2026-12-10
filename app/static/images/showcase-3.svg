@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 420" fill="none">
+  <rect width="600" height="420" fill="#181616"/>
+  <circle cx="300" cy="240" r="110" stroke="#fa2044" stroke-width="3" stroke-dasharray="10 6"/>
+  <path d="M300 160L370 198V262C370 302 338 332 300 344C262 332 230 302 230 262V198L300 160Z" fill="#fa2044" fill-opacity="0.22" stroke="#fa2044" stroke-width="3"/>
+  <path d="M276 248L294 266L328 228" stroke="#ffffff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="40" y="64" font-family="sans-serif" font-weight="800" font-size="22" fill="#fa2044" letter-spacing="2">03 / WELFARE &amp; MEDICAL SHIELD</text>
+  <text x="40" y="96" font-family="sans-serif" font-weight="600" font-size="16" fill="#ffffff" fill-opacity="0.82">Rapid Emergency Relief Disbursement</text>
+</svg>

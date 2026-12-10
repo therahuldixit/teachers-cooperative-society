@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}{{ item.title }} | {{ t.site_title }}{% endblock %}
+
+{% block content %}
+<section id="page-hero">
+    <div aria-hidden="true" id="dark"></div>
+    <div class="container hero-content">
+        <div class="heroText">
+            <h1 id="home-h">{{ item.title }}</h1>
+            <h2>
+                {{ t.lbl_category_word }} <strong>{{ item.display_category }}</strong> &bull; {{ item.published_at[:10] }}
+                {% if item.author_name %} &bull; {{ t.lbl_issued_by }} {{ item.author_name }}{% endif %}
+            </h2>
+        </div>
+    </div>
+    <div aria-hidden="true" class="white-clip"></div>
+    <div aria-hidden="true" class="red-clip"></div>
+</section>
+
+<section class="society-section">
+    <div class="panel-card">
+        <div style="display:flex; gap:0.6em; margin-bottom:1.2em;">
+            <span class="badge {% if item.category == 'urgent' %}badge-urgent{% endif %}">{{ item.display_category }}</span>
+            {% if item.is_pinned %}<span class="badge">{{ t.badge_pinned_notice }}</span>{% endif %}
+        </div>
+        <h2 style="margin-bottom:0.8em;">{{ item.summary }}</h2>
+        {% for para in item.content.split('\n\n') %}
+            <p>{{ para }}</p>
+        {% endfor %}
+        <div style="margin-top:2em; display:flex; gap:1em; flex-wrap:wrap;">
+            <a class="button-solid" href="/announcements">{{ t.btn_back_announcements }}</a>
+            <a class="tab-btn" href="/applications" style="text-decoration:none;">{{ t.btn_view_open_apps }}</a>
+        </div>
+    </div>
+</section>
+{% endblock %}

@@ -1,0 +1,127 @@
+{% extends "base.html" %}
+{% block title %}{{ drive.title }} | {{ t.site_title }}{% endblock %}
+
+{% block content %}
+<section id="page-hero">
+    <div aria-hidden="true" id="dark"></div>
+    <div class="container hero-content">
+        <div class="heroText">
+            <h1 id="home-h">{{ drive.title }}</h1>
+            <h2>
+                <strong>{{ drive.display_category }}</strong> &bull; {{ t.lbl_deadline }} {{ drive.deadline }} &bull; {{ t.lbl_status }} {{ drive.display_status }}
+            </h2>
+        </div>
+    </div>
+    <div aria-hidden="true" class="white-clip"></div>
+    <div aria-hidden="true" class="red-clip"></div>
+</section>
+
+<section class="society-section">
+    {% if msg %}<div class="alert-banner alert-success">{{ msg }}</div>{% endif %}
+    {% if err %}<div class="alert-banner">{{ err }}</div>{% endif %}
+
+    <div class="panel-card">
+        <div style="display:flex; gap:0.6em; margin-bottom:1em;">
+            <span class="badge">{{ drive.display_category }}</span>
+            <span class="badge badge-{{ drive.status }}">{{ drive.display_status }}</span>
+        </div>
+        <h2 style="margin-bottom:0.6em;">{{ t.scheme_overview }}</h2>
+        <p>{{ drive.summary }}</p>
+        <p><strong>{{ t.lbl_elig_criteria }}</strong> {{ drive.eligibility }}</p>
+        <p><strong>{{ t.lbl_app_deadline }}</strong> {{ drive.deadline }}</p>
+    </div>
+
+    {% if existing_submission %}
+        <div class="panel-card">
+            <span class="badge badge-{{ existing_submission.status }}" style="margin-bottom:0.8em;">
+                {{ status_labels.get(existing_submission.status, existing_submission.status) }}
+            </span>
+            <h2>{{ t.app_already_title }}</h2>
+            <p><strong>{{ t.lbl_ref_code }}</strong> {{ existing_submission.reference_code }}</p>
+            <p><strong>{{ t.lbl_submitted_on }}</strong> {{ existing_submission.created_at }}</p>
+            {% if existing_submission.handler_notes %}
+                <div class="alert-banner" style="margin-top:1em;">
+                    <strong>{{ t.lbl_handler_remarks }}</strong> {{ existing_submission.handler_notes }}
+                </div>
+            {% endif %}
+            <a class="button-solid" href="/portal">{{ t.btn_track_portal }}</a>
+        </div>
+    {% elif drive.status != 'open' %}
+        <div class="panel-card">
+            <h2>{{ t.app_closed_title }}</h2>
+            <p>{{ t.app_closed_desc }}</p>
+        </div>
+    {% else %}
+        {% if not user %}
+            <div class="alert-banner">
+                <strong>{{ t.app_signin_title }}:</strong> {{ t.app_signin_desc }}
+                <div style="display:flex; gap:0.8em; flex-wrap:wrap; margin-top:0.8em;">
+                    <a class="button-solid" href="/login?next=/applications/{{ drive.id }}">{{ t.btn_teacher_login }}</a>
+                    <a class="tab-btn" href="/register" style="text-decoration:none;">{{ t.btn_register_school_teacher }}</a>
+                </div>
+            </div>
+        {% elif user.role != 'teacher' %}
+            <div class="alert-banner">
+                <strong>{{ t.app_handler_preview_title }}:</strong> {{ t.app_handler_preview_desc }}
+                <div style="margin-top:0.6em;">
+                    <a class="tab-btn active" href="/handler?tab=drives" style="text-decoration:none;">{{ t.nav_handler }}</a>
+                </div>
+            </div>
+        {% elif not user.is_verified %}
+            <div class="alert-banner">
+                <strong>{{ t.app_pending_title }}:</strong> {{ t.app_pending_desc }} (<strong>{{ user.teacher_code }}</strong> &mdash; {{ user.school_name }})
+            </div>
+        {% endif %}
+
+        <div class="panel-card">
+            {% if user and user.role == 'teacher' and user.is_verified %}
+                <span class="badge badge-verified" style="margin-bottom:0.8em;">{{ t.badge_verified_teacher }} {{ user.teacher_code }}</span>
+            {% else %}
+                <span class="badge" style="margin-bottom:0.8em;">{{ drive.form_fields | length }} Fields</span>
+            {% endif %}
+            <h2 style="margin-bottom:0.6em;">{{ t.online_form_title }}</h2>
+            {% if user and user.role == 'teacher' %}
+            <p style="font-size:0.82em;">
+                {{ t.lbl_applicant }} <strong>{{ user.name }}</strong> &bull; {{ user.school_name }} ({{ zone_labels.get(user.district, user.district) }}) &bull; {{ user.subject_grade }}
+            </p>
+            {% endif %}
+
+            <form method="post" action="/applications/{{ drive.id }}/apply" enctype="multipart/form-data" class="society-form" style="margin-top:1em;">
+                <input type="hidden" name="submission_mode" value="online">
+                <div class="form-grid-2">
+                {% for field in drive.form_fields %}
+                    <div {% if field.type == 'textarea' %}style="grid-column: 1 / -1;"{% endif %}>
+                        <label for="f_{{ field.name }}">{{ loop.index }}. {{ field.label }}{% if field.required %} *{% endif %}</label>
+                        {% if field.type == 'textarea' %}
+                            <textarea id="f_{{ field.name }}" name="{{ field.name }}" rows="3" placeholder="{{ field.placeholder or '' }}" {% if field.required %}required{% endif %}></textarea>
+                        {% elif field.type == 'select' %}
+                            <select id="f_{{ field.name }}" name="{{ field.name }}" {% if field.required %}required{% endif %}>
+                                <option value="">{{ t.lbl_select_option }}</option>
+                                {% for raw_opt, disp_opt in field.option_pairs %}
+                                    <option value="{{ raw_opt }}">{{ disp_opt }}</option>
+                                {% endfor %}
+                            </select>
+                        {% elif field.type == 'number' %}
+                            <input id="f_{{ field.name }}" name="{{ field.name }}" type="number" min="0" placeholder="{{ field.placeholder or '' }}" {% if field.required %}required{% endif %}>
+                        {% else %}
+                            <input id="f_{{ field.name }}" name="{{ field.name }}" type="text" placeholder="{{ field.placeholder or '' }}" {% if field.required %}required{% endif %}>
+                        {% endif %}
+                    </div>
+                {% endfor %}
+                </div>
+
+                <label for="attachment">{{ t.lbl_attachment }}</label>
+                <input id="attachment" name="attachment" type="file" accept=".pdf,.png,.jpg,.jpeg,.docx">
+
+                <div style="margin-top:1.8em;">
+                    {% if user and user.role == 'teacher' and user.is_verified %}
+                        <button type="submit" class="button-solid">{{ t.btn_submit_official }}</button>
+                    {% else %}
+                        <a class="button-solid" href="/login?next=/applications/{{ drive.id }}">{{ t.btn_teacher_login }}</a>
+                    {% endif %}
+                </div>
+            </form>
+        </div>
+    {% endif %}
+</section>
+{% endblock %}

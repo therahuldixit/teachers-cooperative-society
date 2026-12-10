@@ -1,0 +1,46 @@
+{% extends "admin_base.html" %}
+{% block title %}{{ t.admin_nav_inquiries }} | {{ t.admin_console }}{% endblock %}
+{% block page_heading %}{{ t.admin_nav_inquiries }}{% endblock %}
+
+{% block content %}
+<div class="admin-panel">
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:16px;">
+        <h2 style="font-size:18px;">{{ t.handler_inquiries_title }} ({{ inquiries | length }})</h2>
+        <div style="display:flex; gap:8px;">
+            <a href="/admin/inquiries?status=all" class="admin-btn {% if selected_status != 'all' %}admin-btn-outline{% endif %} admin-btn-sm">{{ t.filter_all }}</a>
+            <a href="/admin/inquiries?status=open" class="admin-btn {% if selected_status != 'open' %}admin-btn-outline{% endif %} admin-btn-sm">{{ status_labels['open'] }}</a>
+            <a href="/admin/inquiries?status=resolved" class="admin-btn {% if selected_status != 'resolved' %}admin-btn-outline{% endif %} admin-btn-sm">{{ t.admin_resolved }}</a>
+        </div>
+    </div>
+
+    {% if inquiries %}
+        {% for inq in inquiries %}
+        <div style="padding:14px 0; border-bottom:1px solid rgba(150,150,150,0.22); display:flex; justify-content:space-between; align-items:flex-start; gap:12px; flex-wrap:wrap;">
+            <div style="flex:1; min-width:260px;">
+                <div style="display:flex; align-items:center; gap:8px; margin-bottom:4px;">
+                    <span class="badge {% if inq.status == 'resolved' %}badge-verified{% else %}badge-under_review{% endif %}">
+                        {% if inq.status == 'resolved' %}{{ t.admin_resolved }}{% else %}{{ status_labels['open'] }}{% endif %}
+                    </span>
+                    <strong>{{ inq.subject }}</strong>
+                </div>
+                <div style="font-size:13px; opacity:0.85;">{{ inq.name }} &bull; {{ inq.email }}{% if inq.school_name %} &bull; {{ inq.school_name }}{% endif %}</div>
+                <p style="margin:8px 0 4px;">{{ inq.message }}</p>
+                <span style="font-size:11.5px; opacity:0.65;">{{ inq.created_at }}</span>
+            </div>
+            <div style="display:flex; gap:6px;">
+                <form method="post" action="/admin/inquiries/{{ inq.id }}/toggle">
+                    <button type="submit" class="admin-btn admin-btn-outline admin-btn-sm">
+                        {% if inq.status == 'open' %}{{ t.admin_mark_resolved }}{% else %}{{ t.admin_reopen_inq }}{% endif %}
+                    </button>
+                </form>
+                <form method="post" action="/admin/inquiries/{{ inq.id }}/delete">
+                    <button type="submit" class="admin-btn admin-btn-sm">{{ t.btn_delete }}</button>
+                </form>
+            </div>
+        </div>
+        {% endfor %}
+    {% else %}
+        <p style="margin:0;">{{ t.no_inquiries_yet }}</p>
+    {% endif %}
+</div>
+{% endblock %}

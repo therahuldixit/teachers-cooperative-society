@@ -1,0 +1,84 @@
+{% extends "admin_base.html" %}
+{% block title %}{{ t.admin_nav_apps }} | {{ t.admin_console }}{% endblock %}
+{% block page_heading %}{{ t.admin_nav_apps }}{% endblock %}
+
+{% block content %}
+<div class="form-grid-2">
+    <div class="admin-panel">
+        <span class="badge" style="margin-bottom:10px;">{{ t.badge_new_release }}</span>
+        <h2 style="font-size:18px; margin-bottom:10px;">{{ t.handler_release_title }}</h2>
+        <form method="post" action="/admin/applications/create" class="society-form">
+            <label for="d_title">{{ t.lbl_app_title_req }}</label>
+            <input id="d_title" name="title" type="text" required placeholder="e.g., Teacher Housing Co-operative Loan">
+
+            <label for="d_category">{{ t.lbl_cat_req }}</label>
+            <select id="d_category" name="category" required>
+                {% for raw_c, disp_c in cat_labels.items() %}
+                    <option value="{{ raw_c }}">{{ disp_c }}</option>
+                {% endfor %}
+            </select>
+
+            <label for="d_summary">{{ t.lbl_summary_req }}</label>
+            <textarea id="d_summary" name="summary" rows="3" required></textarea>
+
+            <label for="d_eligibility">{{ t.lbl_elig_req }}</label>
+            <input id="d_eligibility" name="eligibility" type="text" required>
+
+            <label for="d_deadline">{{ t.lbl_deadline_req }}</label>
+            <input id="d_deadline" name="deadline" type="date" required>
+
+            <label for="d_fields">{{ t.lbl_custom_fields }}</label>
+            <p style="font-size:12px; opacity:0.8; margin:0 0 6px;">{{ t.handler_fields_hint }}</p>
+            <textarea id="d_fields" name="field_labels" rows="12" required>{{ standard_fields_text }}</textarea>
+
+            <label style="display:flex; align-items:center; gap:8px; margin-top:12px; text-transform:none;">
+                <input type="checkbox" name="is_featured" value="1" checked> {{ t.lbl_feature_home }}
+            </label>
+
+            <div style="margin-top:18px;">
+                <button type="submit" class="admin-btn">{{ t.btn_release_app }}</button>
+            </div>
+        </form>
+    </div>
+
+    <div class="admin-panel">
+        <span class="badge" style="margin-bottom:10px;">{{ t.badge_existing_drives }}</span>
+        <h2 style="font-size:18px; margin-bottom:12px;">{{ t.handler_manage_drives }}</h2>
+        {% if drives %}
+            {% for d in drives %}
+            <div style="padding:14px 0; border-bottom:1px solid rgba(150,150,150,0.2);">
+                <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:10px; flex-wrap:wrap;">
+                    <div>
+                        <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:4px;">
+                            <span class="badge badge-{{ d.status }}">{{ d.display_status }}</span>
+                            {% if d.is_featured %}<span class="badge">{{ t.admin_featured_badge }}</span>{% endif %}
+                            <span class="badge">{{ d.sub_count }} {{ t.tab_submissions }}</span>
+                        </div>
+                        <strong style="display:block; font-size:15px;">{{ d.title }}</strong>
+                        <span style="font-size:12px; opacity:0.8;">{{ d.display_category }} &bull; {{ t.lbl_deadline }} {{ d.deadline }}</span>
+                    </div>
+                    <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                        <a href="/applications/{{ d.id }}" target="_blank" class="admin-btn admin-btn-outline admin-btn-sm">Preview</a>
+                        <form method="post" action="/admin/applications/{{ d.id }}/feature">
+                            <button type="submit" class="admin-btn admin-btn-outline admin-btn-sm">
+                                {% if d.is_featured %}{{ t.admin_unfeature }}{% else %}{{ t.admin_feature }}{% endif %}
+                            </button>
+                        </form>
+                        <form method="post" action="/admin/applications/{{ d.id }}/toggle">
+                            <button type="submit" class="admin-btn admin-btn-outline admin-btn-sm">
+                                {% if d.status == 'open' %}{{ t.btn_close }}{% else %}{{ t.btn_reopen }}{% endif %}
+                            </button>
+                        </form>
+                        <form method="post" action="/admin/applications/{{ d.id }}/delete">
+                            <button type="submit" class="admin-btn admin-btn-sm">{{ t.btn_delete }}</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        {% else %}
+            <p>{{ t.no_drives_handler }}</p>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

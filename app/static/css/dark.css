@@ -1,0 +1,248 @@
+/* Dark Mode Core Styles and navigation */
+@media screen and (min-width: 0px) {
+  .neon {
+    font-family: 'Yellowtail', cursive;
+    color: #fff;
+    display: flex;
+    justify-content: center;
+    z-index: 10;
+    margin-bottom: 0.65em;
+    position: relative;
+  }
+
+  .neon span {
+    font-family: 'Yellowtail', cursive;
+    display: inline-block;
+    margin: 0;
+    font-size: 1.55em;
+    padding: 0;
+    animation: neonGlow 3s linear infinite;
+    color: #fff;
+  }
+
+  .neon span:nth-child(2) { animation-delay: 0.4s; }
+  .neon span:nth-child(3) { animation-delay: 1.1s; }
+  .neon span:nth-child(4) { animation-delay: 0.7s; }
+  .neon span:nth-child(5) { animation-delay: 1.8s; }
+  .neon span:nth-child(6) { animation-delay: 2.3s; }
+  .neon span:nth-child(7) { animation-delay: 1.4s; }
+  .neon span:nth-child(8) { animation-delay: 2.6s; }
+  .neon span:nth-child(9) { animation-delay: 1.9s; }
+  .neon span:nth-child(10) { animation-delay: 0.9s; }
+
+  .neon .margin-right {
+    margin-right: 0.28em !important;
+  }
+
+  .dark-mode-button {
+    background: transparent;
+    border: none;
+    height: 1.2em;
+    width: 1.2em;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+  }
+
+  .dark-mode-button img {
+    display: block;
+    width: 0.75em;
+    position: absolute;
+  }
+
+  .dark-mode-button:before {
+    content: '';
+    position: absolute;
+    display: block;
+    height: 1.75em;
+    width: 1.75em;
+    background: var(--primary);
+    opacity: 1;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    border-radius: 50%;
+    box-shadow: rgba(100, 100, 111, 0.2) 0em 0.35em 1.45em 0px;
+  }
+
+  body.dark-mode .top-dark-mode-button:before {
+    background: var(--primaryDark);
+  }
+
+  .top-dark-mode-button {
+    position: fixed;
+    font-size: 20px;
+    top: 4.5em;
+    right: 0.9em;
+    z-index: 1600;
+  }
+
+  .top-dark-mode-button .moon {
+    transform: translateY(0px);
+    transition: transform .3s, opacity .3s;
+    opacity: 1;
+    visibility: visible;
+  }
+
+  .top-dark-mode-button .sun {
+    transform: translateY(1.5em);
+    transition: transform .3s, opacity .3s;
+    opacity: 0;
+    visibility: hidden;
+  }
+
+  body.dark-mode .top-dark-mode-button .moon {
+    transform: translateY(-1.5em);
+    opacity: 0;
+    visibility: hidden;
+  }
+
+  body.dark-mode .top-dark-mode-button .sun {
+    transform: translateY(0);
+    opacity: 1;
+    visibility: visible;
+  }
+
+  body.dark-mode .button-solid {
+    background: transparent;
+    color: var(--primary) !important;
+    border: 1px solid #444;
+    border-left-color: #000;
+    border-radius: 0.27777778em;
+    text-shadow: 0 -0.05555556em 0 #000000;
+    transition: background-color 0.3s, color 0.3s;
+    box-shadow: 0 0.11111111em 0 #000000;
+    animation: glow 1.2s ease-out infinite alternate;
+    font-weight: bold;
+  }
+
+  body.dark-mode .button-solid:before {
+    display: none;
+  }
+
+  body.dark-mode .button-solid:hover {
+    background-color: var(--primary);
+    color: #fff !important;
+  }
+
+  .dark { display: none; opacity: 0; z-index: -1; }
+  body.dark-mode .dark { display: block; opacity: 1; z-index: 1; }
+  body.dark-mode .light { display: none; }
+
+  body.dark-mode {
+    background: var(--dark);
+    color: #fff;
+  }
+
+  body.dark-mode h1,
+  body.dark-mode h2,
+  body.dark-mode p,
+  body.dark-mode li,
+  body.dark-mode span {
+    color: #fff;
+  }
+
+  body.dark-mode p,
+  body.dark-mode li {
+    opacity: .92;
+  }
+
+  body.dark-mode h3 {
+    color: var(--primary);
+  }
+
+  body.dark-mode .side-nav a { color: #fff; }
+  body.dark-mode .navbar-menu { background: var(--dark); }
+
+  body.dark-mode .hamburger.is-active .hamburger-inner::before,
+  body.dark-mode .hamburger.is-active .hamburger-inner::after {
+    background: #fff;
+  }
+
+  body.dark-mode #hero:before,
+  body.dark-mode #page-hero:before {
+    background: var(--dark);
+    border-top: 3em solid var(--primaryDark);
+  }
+
+  body.dark-mode #hero .white-clip,
+  body.dark-mode #page-hero .white-clip {
+    background: var(--dark);
+  }
+
+  body.dark-mode #cards .card {
+    background: #181616;
+    box-shadow: 0px 0px 1.25em -0.25em rgba(250, 32, 68, 0.7);
+    border-right: 0.05em solid var(--primary);
+    border-top: 0.05em solid var(--primary);
+    border-left: 0.05em solid var(--primary);
+    border-bottom: 0.25em solid var(--primary);
+  }
+
+  body.dark-mode .standard .sub {
+    display: none;
+  }
+
+  .neon {
+    display: none;
+  }
+
+  body.dark-mode .neon {
+    display: flex;
+  }
+
+  body.dark-mode #services .card {
+    background: #181616;
+    border-right: 0.05em solid var(--primary);
+    border-top: 0.05em solid var(--primary);
+    border-left: 0.05em solid var(--primary);
+    border-bottom: 0.25em solid var(--primary);
+  }
+
+  body.dark-mode #services .card:nth-child(2) {
+    background: var(--primaryDark);
+    box-shadow: 0px 0px 1.25em -0.25em rgba(250, 32, 68, 0.7);
+  }
+
+  body.dark-mode #services .card:nth-child(2) h3,
+  body.dark-mode #services .card:nth-child(2) span,
+  body.dark-mode #services .card:nth-child(2) li {
+    color: #fff !important;
+  }
+
+  body.dark-mode #services .card:nth-child(2) .button-solid {
+    border: 2px solid #fff;
+    box-shadow: 0 0.11111111em 0 #000000;
+    color: #fff !important;
+    animation: glowWhite 1.2s ease-out infinite alternate;
+    background: transparent;
+  }
+
+  body.dark-mode #services .card:nth-child(2) .button-solid:hover {
+    background-color: #fff;
+    color: #000 !important;
+  }
+
+  body.dark-mode #portfolio .grid:before {
+    background: var(--primaryDark);
+  }
+
+  body.dark-mode #reviews .card {
+    background: #181616;
+    box-shadow: 0px 0px 1.25em -0.25em rgba(250, 32, 68, 0.6);
+    border: 0.05em solid var(--primary);
+    border-bottom: 0.25em solid var(--primary);
+  }
+}
+
+@media screen and (min-width: 1024px) {
+  body.dark-mode #cards:before {
+    background: var(--dark);
+    border-top: 5em solid var(--primaryDark);
+  }
+
+  body.dark-mode #about .neon,
+  body.dark-mode #quality .neon {
+    justify-content: flex-start;
+  }
+}

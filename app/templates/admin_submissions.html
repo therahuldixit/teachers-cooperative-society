@@ -1,0 +1,95 @@
+{% extends "admin_base.html" %}
+{% block title %}{{ t.admin_nav_subs }} | {{ t.admin_console }}{% endblock %}
+{% block page_heading %}{{ t.admin_nav_subs }}{% endblock %}
+
+{% block content %}
+<div class="admin-panel">
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:16px;">
+        <h2 style="font-size:18px;">{{ t.handler_subs_title }} ({{ submissions | length }})</h2>
+        <a class="admin-btn" href="/admin/submissions/export">{{ t.btn_export_csv }}</a>
+    </div>
+
+    <form method="get" action="/admin/submissions" class="society-form" style="display:flex; flex-wrap:wrap; gap:10px; align-items:flex-end; margin-bottom:20px;">
+        <div style="min-width:180px; flex:1;">
+            <label for="f_drive" style="margin-top:0;">{{ t.th_scheme }}</label>
+            <select id="f_drive" name="drive_id">
+                <option value="all">{{ t.filter_all }}</option>
+                {% for d in drives %}
+                    <option value="{{ d.id }}" {% if selected_drive == (d.id | string) %}selected{% endif %}>{{ d.title }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div style="min-width:160px;">
+            <label for="f_status" style="margin-top:0;">{{ t.th_status }}</label>
+            <select id="f_status" name="status">
+                <option value="all">{{ t.filter_all }}</option>
+                {% for st in ['submitted', 'under_review', 'approved', 'needs_info', 'rejected'] %}
+                    <option value="{{ st }}" {% if selected_status == st %}selected{% endif %}>{{ status_labels.get(st, st) }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div style="min-width:200px; flex:1;">
+            <label for="f_q" style="margin-top:0;">{{ t.btn_search }}</label>
+            <input id="f_q" name="q" type="text" value="{{ search_query }}" placeholder="Ref ID, Teacher Name, School...">
+        </div>
+        <div style="display:flex; gap:8px;">
+            <button type="submit" class="admin-btn">{{ t.admin_filter }}</button>
+            <a href="/admin/submissions" class="admin-btn admin-btn-outline">{{ t.admin_reset }}</a>
+        </div>
+    </form>
+
+    {% if submissions %}
+    <div class="table-wrap">
+        <table class="admin-table">
+            <thead>
+                <tr>
+                    <th>{{ t.th_ref }}</th>
+                    <th>{{ t.th_teacher_school }}</th>
+                    <th>{{ t.th_scheme_responses }}</th>
+                    <th>{{ t.th_decision }}</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for s in submissions %}
+                <tr>
+                    <td>
+                        <strong>{{ s.reference_code }}</strong><br>
+                        <span style="font-size:12px; opacity:0.75;">{{ s.created_at[:10] }}</span>
+                    </td>
+                    <td>
+                        <strong>{{ s.teacher_name }}</strong><br>
+                        <span style="font-size:12px;">{{ s.school_name }} ({{ s.teacher_code }})</span><br>
+                        <span style="font-size:12px; opacity:0.8;">{{ s.teacher_email or '' }} {{ s.teacher_mobile or '' }}</span>
+                    </td>
+                    <td>
+                        <strong>{{ s.drive_title }}</strong>
+                        <ul style="margin:6px 0; padding-left:18px; font-size:12.5px;">
+                            {% for k, v in s.form_data.items() %}
+                                <li><strong>{{ k | replace('_', ' ') | title }}:</strong> {{ v }}</li>
+                            {% endfor %}
+                        </ul>
+                        {% if s.attachment_filename %}
+                            <a href="/uploads/{{ s.attachment_filename }}" style="color:var(--primary); font-weight:700;">{{ t.btn_view_attachment }}</a>
+                        {% endif %}
+                    </td>
+                    <td style="min-width:230px;">
+                        <form method="post" action="/admin/submissions/{{ s.id }}/review" class="society-form" style="margin:0;">
+                            <select name="status" style="margin-bottom:8px;">
+                                {% for st in ['submitted', 'under_review', 'approved', 'needs_info', 'rejected'] %}
+                                    <option value="{{ st }}" {% if s.status == st %}selected{% endif %}>{{ status_labels.get(st, st) }}</option>
+                                {% endfor %}
+                            </select>
+                            <textarea name="handler_notes" rows="2" placeholder="Remarks...">{{ s.handler_notes }}</textarea>
+                            <button type="submit" class="admin-btn admin-btn-sm" style="margin-top:8px; width:100%;">{{ t.btn_save_decision }}</button>
+                        </form>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+        <p style="margin:0;">{{ t.no_subs_yet }}</p>
+    {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="{{ lang }}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}{{ t.site_title }}{% endblock %}</title>
+    <meta name="description" content="Teacher's Co-operative Society, Tq : Chikkanayakanahalli, Dist : Tumakuru, PIN : 572214 — Official digital portal for school teachers.">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;600;700;800&family=Noto+Sans+Kannada:wght@400;600;700;800&family=Roboto:wght@400;700&family=Russo+One&family=Yellowtail&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="/static/css/animations.css">
+    <link rel="stylesheet" href="/static/css/root.css">
+    <link rel="stylesheet" href="/static/css/local.css">
+    <link rel="stylesheet" href="/static/css/grid.css">
+    <link rel="stylesheet" href="/static/css/dark.css">
+    <link rel="stylesheet" href="/static/css/portal.css">
+</head>
+<body class="dark-mode" data-live-role="{{ user.role if user else 'public' }}" data-live-user-id="{{ user.id if user else '' }}">
+    <a class="skip" aria-label="skip to main content" href="#main">{{ t.skip_main }}</a>
+
+    <header>
+        <button class="dark-mode-button top-dark-mode-button" aria-label="Toggle dark and light theme" type="button">
+            <img class="moon" aria-hidden="true" src="/static/images/moon.svg" alt="" width="24" height="24">
+            <img class="sun" aria-hidden="true" src="/static/images/sun.svg" alt="" width="24" height="24">
+        </button>
+
+        <div class="mobile-wrapper">
+            <div class="mobile-nav container">
+                <a href="/" style="display:flex; align-items:center; gap:0.5em; text-decoration:none;">
+                    <img id="mobile-logo" src="/static/images/crest.svg" alt="{{ t.site_title }}" width="38" height="38" style="height:2em; width:2em; margin-top:0.4em;">
+                    <span style="color:#fff; font-weight:800; font-size:0.78em; line-height:1.15; margin-top:0.4em;">
+                        {{ t.brand_top }}<br>
+                        <small style="color:var(--primary); font-size:0.75em;">{{ t.brand_sub }}</small>
+                    </span>
+                </a>
+                <div class="lang-switch mobile-lang-bar" aria-label="Language switcher">
+                    <a href="/set-lang/en?next={{ current_path | urlencode }}" class="{% if lang == 'en' %}active-lang{% endif %}">EN</a>
+                    <a href="/set-lang/kn?next={{ current_path | urlencode }}" class="{% if lang == 'kn' %}active-lang{% endif %}">ಕನ್ನಡ</a>
+                </div>
+            </div>
+        </div>
+
+        <nav>
+            <button aria-label="open the menu" id="menu-button" class="hamburger hamburger--spring" onclick="toggleNav()" type="button">
+                <span aria-hidden="true" class="hamburger-box">
+                    <span aria-hidden="true" class="hamburger-inner"></span>
+                </span>
+            </button>
+            <div class="navbar-menu">
+                <div id="side-menu" class="side-nav">
+                    <a class="logo" href="/" style="display:flex; align-items:center; gap:0.65em; text-decoration:none; width:auto;">
+                        <img src="/static/images/crest.svg" alt="" width="48" height="48" style="width:2.6em; height:2.6em; flex-shrink:0;">
+                        <span style="display:flex; flex-direction:column; line-height:1.15; text-align:left;">
+                            <strong style="color:#fff; font-family:{% if lang == 'kn' %}'Noto Sans Kannada', sans-serif{% else %}'Russo One', sans-serif{% endif %}; font-size:1em; letter-spacing:0.04em;">{{ t.brand_top }}</strong>
+                            <small style="color:var(--primary); font-weight:700; font-size:0.62em; letter-spacing:0.12em;">{{ t.brand_sub }}</small>
+                        </span>
+                    </a>
+                    <ul id="on-top" class="navbar-links">
+                        <li class="nav-li hover-link"><a class="{% if current_path == '/' %}active-menu{% endif %}" href="/">{{ t.nav_home }}</a></li>
+                        <li class="nav-li hover-link"><a class="{% if current_path.startswith('/applications') %}active-menu{% endif %}" href="/applications">{{ t.nav_applications }}</a></li>
+                        <li class="nav-li hover-link"><a class="{% if current_path.startswith('/announcements') %}active-menu{% endif %}" href="/announcements">{{ t.nav_announcements }}</a></li>
+                        <li class="nav-li hover-link"><a class="{% if current_path == '/about' %}active-menu{% endif %}" href="/about">{{ t.nav_about }}</a></li>
+                        <li class="nav-li hover-link"><a class="{% if current_path == '/contact' %}active-menu{% endif %}" href="/contact">{{ t.nav_contact }}</a></li>
+                        {% if user %}
+                            {% if user.role == 'handler' %}
+                                <li class="nav-li"><a class="contact-button" href="/admin/dashboard">{{ t.admin_console }}</a></li>
+                            {% else %}
+                                <li class="nav-li"><a class="contact-button" href="/portal">{{ t.nav_portal }}</a></li>
+                            {% endif %}
+                        {% else %}
+                            <li class="nav-li"><a class="contact-button" href="/login">{{ t.nav_login }}</a></li>
+                        {% endif %}
+                        <li class="nav-li" style="margin-left:0.6em;">
+                            <div class="lang-switch" aria-label="Language switcher">
+                                <a href="/set-lang/en?next={{ current_path | urlencode }}" class="{% if lang == 'en' %}active-lang{% endif %}">EN</a>
+                                <a href="/set-lang/kn?next={{ current_path | urlencode }}" class="{% if lang == 'kn' %}active-lang{% endif %}">ಕನ್ನಡ</a>
+                            </div>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </nav>
+    </header>
+
+    <main id="main">
+        {% block content %}{% endblock %}
+    </main>
+
+    <footer id="footer">
+        <div aria-hidden="true" class="bolt">
+            <img src="/static/images/crest.svg" alt="" width="84" height="84">
+        </div>
+        <div class="container">
+            <ul>
+                <li><a href="/">{{ t.nav_home }}</a></li>
+                <li><a href="/applications">{{ t.nav_applications }}</a></li>
+                <li><a href="/announcements">{{ t.nav_announcements }}</a></li>
+                <li><a href="/about">{{ t.nav_about }}</a></li>
+                <li><a href="/contact">{{ t.nav_contact }}</a></li>
+                {% if user %}
+                    <li><a href="/logout">{{ t.nav_logout }}</a></li>
+                {% else %}
+                    <li><a href="/register">{{ t.nav_register }}</a></li>
+                {% endif %}
+                <li><a href="/admin">{{ t.admin_console }}</a></li>
+            </ul>
+
+            <div class="content">
+                <div class="item">
+                    <h2>{{ t.footer_helpdesk }}</h2>
+                    <p style="font-weight:700; margin-bottom:0.5em;">{{ t.footer_address }}</p>
+                    <a class="email" href="mailto:helpdesk@teacherssociety.org">helpdesk@teacherssociety.org</a>
+                    <p>{{ t.footer_paperless }}</p>
+                </div>
+                <div class="item">
+                    <h2>{{ t.footer_zones }}</h2>
+                    <span>{{ zone_labels['Central Zone'] }}</span>
+                    <span>{{ zone_labels['North Zone'] }}</span>
+                    <span>{{ zone_labels['South Zone'] }}</span>
+                    <span>{{ zone_labels['Coastal Schools'] }}</span>
+                </div>
+                <div class="item">
+                    <h2>{{ t.footer_charter }}</h2>
+                    <p>{{ t.footer_charter_text }}</p>
+                </div>
+            </div>
+
+            <div class="credit">
+                <p><span>{{ t.footer_copy }}</span> <a href="/announcements">{{ t.footer_circulars }}</a> <span>{{ t.footer_tag }}</span></p>
+                <div class="social">
+                    <a aria-label="{{ t.nav_announcements }}" href="/announcements">{% if lang == 'kn' %}ಪ್ರ{% else %}AN{% endif %}</a>
+                    <a aria-label="{{ t.nav_applications }}" href="/applications">{% if lang == 'kn' %}ಅ{% else %}AP{% endif %}</a>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <script defer src="/static/js/app.js"></script>
+</body>
+</html>

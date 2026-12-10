@@ -1,0 +1,81 @@
+{% extends "admin_base.html" %}
+{% block title %}{{ t.admin_nav_teachers }} | {{ t.admin_console }}{% endblock %}
+{% block page_heading %}{{ t.admin_nav_teachers }}{% endblock %}
+
+{% block content %}
+<div class="admin-panel">
+    <h2 style="font-size:18px; margin-bottom:14px;">{{ t.handler_verify_dir }} ({{ teachers | length }})</h2>
+
+    <form method="get" action="/admin/teachers" class="society-form" style="display:flex; flex-wrap:wrap; gap:10px; align-items:flex-end; margin-bottom:20px;">
+        <div>
+            <label for="t_st" style="margin-top:0;">{{ t.th_status }}</label>
+            <select id="t_st" name="status">
+                <option value="all" {% if selected_status == 'all' %}selected{% endif %}>{{ t.filter_all }}</option>
+                <option value="pending" {% if selected_status == 'pending' %}selected{% endif %}>{{ t.badge_pending }}</option>
+                <option value="verified" {% if selected_status == 'verified' %}selected{% endif %}>{{ t.badge_verified }}</option>
+            </select>
+        </div>
+        <div style="flex:1; min-width:220px;">
+            <label for="t_q" style="margin-top:0;">{{ t.btn_search }}</label>
+            <input id="t_q" name="q" type="text" value="{{ search_query }}" placeholder="Name, Email, Mobile, School, Teacher Code...">
+        </div>
+        <div style="display:flex; gap:8px;">
+            <button type="submit" class="admin-btn">{{ t.admin_filter }}</button>
+            <a href="/admin/teachers" class="admin-btn admin-btn-outline">{{ t.admin_reset }}</a>
+        </div>
+    </form>
+
+    <div class="table-wrap">
+        <table class="admin-table">
+            <thead>
+                <tr>
+                    <th>{{ t.th_teacher }}</th>
+                    <th>{{ t.th_school_code }}</th>
+                    <th>{{ t.th_zone_subject }}</th>
+                    <th>{{ t.tab_submissions }}</th>
+                    <th>{{ t.th_status }}</th>
+                    <th>{{ t.th_action }}</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for tch in teachers %}
+                <tr>
+                    <td>
+                        <strong>{{ tch.name }}</strong><br>
+                        <span style="font-size:12px;">{{ tch.email or '—' }}{% if tch.mobile %} &bull; {{ tch.mobile }}{% endif %}</span>
+                        <details style="margin-top:6px;">
+                            <summary style="font-size:11px; color:var(--primary); cursor:pointer; font-weight:700;">Edit Email / Mobile</summary>
+                            <form method="post" action="/admin/teachers/{{ tch.id }}/update-contact" class="society-form" style="margin-top:6px; display:flex; flex-direction:column; gap:6px; max-width:240px;">
+                                <input name="email" type="email" value="{{ tch.email or '' }}" placeholder="name@gmail.com" style="padding:5px 8px; font-size:12px;">
+                                <input name="mobile" type="text" value="{{ tch.mobile or '' }}" placeholder="10-digit mobile" style="padding:5px 8px; font-size:12px;">
+                                <button type="submit" class="admin-btn admin-btn-outline admin-btn-sm">Save Contact</button>
+                            </form>
+                        </details>
+                    </td>
+                    <td>{{ tch.school_name }}<br><code>{{ tch.teacher_code }}</code></td>
+                    <td>{{ zone_labels.get(tch.district, tch.district) }}<br><span style="font-size:12px;">{{ tch.subject_grade }} ({{ tch.years_experience }})</span></td>
+                    <td><strong>{{ tch.sub_count }}</strong></td>
+                    <td>
+                        {% if tch.is_verified %}
+                            <span class="badge badge-verified">{{ t.badge_verified }}</span>
+                        {% else %}
+                            <span class="badge badge-under_review">{{ t.badge_pending }}</span>
+                        {% endif %}
+                    </td>
+                    <td style="display:flex; gap:6px; flex-wrap:wrap;">
+                        <form method="post" action="/admin/teachers/{{ tch.id }}/verify">
+                            <button type="submit" class="admin-btn {% if tch.is_verified %}admin-btn-outline{% endif %} admin-btn-sm">
+                                {% if tch.is_verified %}{{ t.btn_revoke }}{% else %}{{ t.btn_verify_teacher }}{% endif %}
+                            </button>
+                        </form>
+                        <form method="post" action="/admin/teachers/{{ tch.id }}/delete">
+                            <button type="submit" class="admin-btn admin-btn-sm">{{ t.btn_delete }}</button>
+                        </form>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,111 @@
+/*-- -------------------------- -->
+<---         Portfolio          -->
+<--- -------------------------- -*/
+@media only screen and (min-width: 0em) {
+  #portfolio {
+    position: relative;
+    padding-top: 4em;
+    padding-bottom: 2em;
+  }
+
+  #portfolio .triangles {
+    position: absolute;
+    transform: rotate(191deg);
+    top: 12em;
+    z-index: -1;
+    right: -3em;
+    width: 18em;
+    pointer-events: none;
+    opacity: .5;
+  }
+
+  #portfolio .grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: 1fr 1fr 1fr;
+    height: 24em;
+    width: 94%;
+    margin: 3em auto 0;
+    grid-gap: 0.6em;
+    position: relative;
+  }
+
+  #portfolio .grid:before {
+    content: '';
+    position: absolute;
+    display: block;
+    height: 100%;
+    width: 150em;
+    background: var(--primary);
+    top: 50%;
+    left: 50%;
+    transform: translateX(-50%) translateY(-50%) rotate(10deg);
+    z-index: -1;
+  }
+
+  #portfolio .grid:after {
+    content: '';
+    position: absolute;
+    display: block;
+    width: 150em;
+    top: -0.25em;
+    bottom: -0.25em;
+    border: 0.05em solid var(--primary);
+    left: 50%;
+    transform: translateX(-50%) rotate(10deg);
+    z-index: -1;
+  }
+
+  #portfolio .grid-item {
+    position: relative;
+    overflow: hidden;
+    background: #181616;
+    border: 1px solid rgba(250, 32, 68, 0.45);
+  }
+
+  #portfolio .grid-item img {
+    position: absolute;
+    top: 0;
+    left: 0;
+    height: 100%;
+    width: 100%;
+    object-fit: cover;
+  }
+
+  #portfolio .item2 {
+    grid-row: 1 / 3;
+    grid-column: 2 / 3;
+  }
+
+  #portfolio .item3 {
+    grid-column: 1 / 3;
+    grid-row: 3;
+  }
+}
+
+@media only screen and (min-width: 1024px) {
+  #portfolio {
+    padding-top: 5em;
+  }
+  #portfolio h2 {
+    font-size: 2.2em;
+    max-width: 18em;
+    margin-left: auto;
+    margin-right: auto;
+  }
+  #portfolio p {
+    max-width: 36em;
+    margin-left: auto;
+    margin-right: auto;
+  }
+  #portfolio .grid {
+    grid-template-columns: 1fr 1fr 1fr;
+    grid-template-rows: 1fr 1fr;
+    grid-gap: 1em;
+    height: 30em;
+    width: 82%;
+    max-width: 60em;
+  }
+  #portfolio .item2 { grid-row: auto; grid-column: auto; }
+  #portfolio .item3 { grid-row: auto; grid-column: auto; }
+}
