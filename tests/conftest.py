@@ -1,13 +1,8 @@
 import gc
-import sys
 from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
-
-ROOT_DIR = Path(__file__).resolve().parent.parent
-if str(ROOT_DIR) not in sys.path:
-    sys.path.insert(0, str(ROOT_DIR))
 
 import app.auth as auth_mod
 import app.db as db_mod
@@ -36,6 +31,7 @@ def isolated_env(tmp_path: Path, monkeypatch):
     monkeypatch.delenv("SMTP_FROM", raising=False)
     monkeypatch.delenv("APP_BASE_URL", raising=False)
 
+    db_mod.reset_pool()
     init_db()
     seed_db(auth_mod.hash_password)
     yield {
@@ -44,6 +40,7 @@ def isolated_env(tmp_path: Path, monkeypatch):
         "outbox": test_outbox,
         "secret_file": test_secret,
     }
+    db_mod.reset_pool()
     gc.collect()
 
 

@@ -41,8 +41,9 @@ def test_pg_conn_wrapper_insert_returning_id():
     recorded = []
 
     class FakeCursor:
-        description = [SimpleNamespace(name="id")]
-        rowcount = 1
+        def __init__(self):
+            self.description = [SimpleNamespace(name="id")]
+            self.rowcount = 1
 
         def execute(self, sql, params=None):
             recorded.append((sql, params))

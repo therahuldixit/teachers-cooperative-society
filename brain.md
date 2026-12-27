@@ -82,3 +82,8 @@
   - Added `render.yaml`, `Procfile`, `.env.example`, `.gitignore`, and `psycopg[binary]>=3.2.0` in `requirements.txt`, plus `tests/test_neon_deploy.py`.
 - **2026-12-10 — Pushed Codebase & Decorative README.md to GitHub**:
   - Initialized Git repository, pushed `main` cleanly to `https://github.com/therahuldixit/teachers-cooperative-society.git`, and created decorative `README.md` with badges, Mermaid architecture diagram, workspace matrix, local/Neon+Render deployment instructions, and pytest summary.
+- **2026-12-27 — Production-Readiness Verification & Hardening (All 6 Gates)**:
+  - **CI & Deployment Protection:** Added `pyproject.toml` (`ruff`), `.github/workflows/ci.yml` (runs `ruff check .` + `pytest -v` in `ci`, and gates `deploy` behind `needs: ci`), and `autoDeploy: false` in `render.yaml`.
+  - **Database Pooling & Transactions:** Added bounded pooling (`psycopg_pool.ConnectionPool` for Neon Postgres, `_SqlitePoolGate` semaphore for SQLite, `DatabasePoolExhaustedError` -> HTTP `503`), plus tests for pool exhaustion, 8-worker concurrent HTTP requests, and atomic rollback on failed transactions (`tests/test_production_readiness.py`).
+  - **Backup/Restore & Security:** Implemented `GET /admin/backup.json` and `POST /admin/backup/restore` (`export_backup_payload`, `restore_backup_payload` with binary attachment round-trip) guarded by role auth + session-bound HMAC CSRF tokens and same-origin header checks (`app/auth.py`).
+  - **External Mailer Resilience:** Upgraded `app/mailer.py` with configurable socket timeouts, exponential backoff retries on transient errors, and `email_deliveries` idempotency duplicate-delivery protection. Verified locally: `ruff check .` passed (`0` errors) and `pytest -v` passed (`37 passed`).

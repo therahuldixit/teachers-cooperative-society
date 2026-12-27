@@ -1,5 +1,4 @@
 import json
-import re
 
 from app.db import get_conn
 from app.i18n import STANDARD_FIELDS_TEXT

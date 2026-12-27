@@ -1,10 +1,11 @@
-"""Real-time Server-Sent Events (SSE) broadcaster & SQLite activity log."""
+"""Real-time Server-Sent Events (SSE) broadcaster & SQLite/PostgreSQL activity log."""
 
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import json
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
 
 from app.db import get_conn
@@ -16,10 +17,8 @@ _MAIN_LOOP: asyncio.AbstractEventLoop | None = None
 def register_loop() -> None:
     """Capture the running asyncio event loop so sync handlers can also publish events."""
     global _MAIN_LOOP
-    try:
+    with contextlib.suppress(RuntimeError):
         _MAIN_LOOP = asyncio.get_running_loop()
-    except RuntimeError:
-        pass
 
 
 def publish_event(
@@ -30,7 +29,7 @@ def publish_event(
     target_user_id: int | None = None,
 ) -> dict[str, Any]:
     """Persist an activity record and push a live SSE event to active subscribers."""
-    now_iso = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
+    now_iso = datetime.now(UTC).strftime("%Y-%m-%d %H:%M:%S")
     with get_conn() as conn:
         cur = conn.execute(
             """
@@ -61,12 +60,10 @@ def publish_event(
 
 
 def _safe_put(q: asyncio.Queue[dict[str, Any]], payload: dict[str, Any]) -> None:
-    try:
+    with contextlib.suppress(asyncio.QueueFull, asyncio.QueueEmpty, RuntimeError):
         if q.full():
             q.get_nowait()
         q.put_nowait(payload)
-    except Exception:
-        pass
 
 
 def subscribe() -> asyncio.Queue[dict[str, Any]]:

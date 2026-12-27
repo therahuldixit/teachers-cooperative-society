@@ -36,4 +36,4 @@ def test_blackbox_404_and_json_snapshot(client):
     snap = client.get("/api/live-snapshot")
     assert snap.status_code == 200
     data = snap.json()
-    assert set(["open_drives", "total_subs", "pending_subs", "open_inquiries"]).issubset(data.keys())
+    assert {"open_drives", "total_subs", "pending_subs", "open_inquiries"}.issubset(data.keys())

@@ -1,13 +1,14 @@
-"""Zero-cost password reset email sender using standard library smtplib."""
+"""Zero-cost email sender using standard library smtplib with timeouts, backoff retries, and dedup."""
 
 from __future__ import annotations
 
+import hashlib
 import os
 import smtplib
 import ssl
-from datetime import datetime, timezone
+import time
+from datetime import UTC, datetime
 from email.message import EmailMessage
-from pathlib import Path
 
 from app.db import BASE_DIR, get_conn
 
@@ -15,7 +16,7 @@ OUTBOX_LOG = BASE_DIR / "data" / "email_outbox.log"
 
 
 def get_smtp_config() -> dict[str, str]:
-    """Load SMTP settings from environment variables first, falling back to SQLite app_settings."""
+    """Load SMTP settings from environment variables first, falling back to SQLite/Postgres app_settings."""
     with get_conn() as conn:
         rows = conn.execute(
             "SELECT key, value FROM app_settings WHERE key LIKE 'smtp_%'"
@@ -41,17 +42,89 @@ def is_smtp_configured(cfg: dict[str, str] | None = None) -> bool:
     return bool(c.get("smtp_host") and c.get("smtp_user") and c.get("smtp_pass"))
 
 
-def send_email(to_email: str, subject: str, text_body: str, html_body: str = "") -> tuple[bool, str]:
-    """Send an email via free SMTP (e.g. Gmail App Password).
+def _is_transient_smtp_error(exc: Exception) -> bool:
+    if isinstance(exc, smtplib.SMTPAuthenticationError):
+        return False
+    if isinstance(exc, smtplib.SMTPResponseException):
+        return 400 <= exc.smtp_code < 500
+    return isinstance(
+        exc,
+        (
+            OSError,
+            TimeoutError,
+            smtplib.SMTPServerDisconnected,
+            smtplib.SMTPConnectError,
+            smtplib.SMTPHeloError,
+        ),
+    )
+
+
+def _already_delivered(delivery_key: str) -> bool:
+    if not delivery_key:
+        return False
+    with get_conn() as conn:
+        row = conn.execute(
+            "SELECT status FROM email_deliveries WHERE delivery_key = ?",
+            (delivery_key,),
+        ).fetchone()
+    return bool(row and row["status"] == "sent")
+
+
+def _record_delivery(delivery_key: str, recipient: str, subject: str, status: str, attempts: int) -> None:
+    if not delivery_key:
+        return
+    with get_conn() as conn:
+        conn.execute(
+            """
+            INSERT INTO email_deliveries (delivery_key, recipient, subject, status, attempts)
+            VALUES (?, ?, ?, ?, ?)
+            ON CONFLICT(delivery_key) DO UPDATE SET
+                status = excluded.status,
+                attempts = excluded.attempts
+            """,
+            (delivery_key, recipient, subject, status, attempts),
+        )
+
+
+def _deliver_once(cfg: dict[str, str], msg: EmailMessage, timeout: float) -> None:
+    port = int(cfg["smtp_port"] or 587)
+    context = ssl.create_default_context()
+    if port == 465:
+        with smtplib.SMTP_SSL(cfg["smtp_host"], port, context=context, timeout=timeout) as server:
+            server.login(cfg["smtp_user"], cfg["smtp_pass"])
+            server.send_message(msg)
+    else:
+        with smtplib.SMTP(cfg["smtp_host"], port, timeout=timeout) as server:
+            server.ehlo()
+            server.starttls(context=context)
+            server.ehlo()
+            server.login(cfg["smtp_user"], cfg["smtp_pass"])
+            server.send_message(msg)
+
+
+def send_email(
+    to_email: str,
+    subject: str,
+    text_body: str,
+    html_body: str = "",
+    *,
+    idempotency_key: str = "",
+    max_retries: int | None = None,
+    base_backoff: float | None = None,
+    timeout: float | None = None,
+) -> tuple[bool, str]:
+    """Send an email via SMTP with timeouts, exponential backoff retries, and duplicate protection.
 
     Returns (sent_via_smtp, detail_message).
-    Always archives a timestamped copy to data/email_outbox.log if SMTP is unconfigured.
     """
+    if idempotency_key and _already_delivered(idempotency_key):
+        return True, "Duplicate delivery prevented (already sent)."
+
     cfg = get_smtp_config()
     if not is_smtp_configured(cfg):
         OUTBOX_LOG.parent.mkdir(parents=True, exist_ok=True)
         entry = (
-            f"=== {datetime.now(timezone.utc).isoformat()} ===\n"
+            f"=== {datetime.now(UTC).isoformat()} ===\n"
             f"TO: {to_email}\nSUBJECT: {subject}\n{text_body}\n\n"
         )
         with OUTBOX_LOG.open("a", encoding="utf-8") as fh:
@@ -66,20 +139,25 @@ def send_email(to_email: str, subject: str, text_body: str, html_body: str = "")
     if html_body:
         msg.add_alternative(html_body, subtype="html")
 
-    port = int(cfg["smtp_port"] or 587)
-    context = ssl.create_default_context()
-    if port == 465:
-        with smtplib.SMTP_SSL(cfg["smtp_host"], port, context=context, timeout=15) as server:
-            server.login(cfg["smtp_user"], cfg["smtp_pass"])
-            server.send_message(msg)
-    else:
-        with smtplib.SMTP(cfg["smtp_host"], port, timeout=15) as server:
-            server.ehlo()
-            server.starttls(context=context)
-            server.ehlo()
-            server.login(cfg["smtp_user"], cfg["smtp_pass"])
-            server.send_message(msg)
-    return True, "Sent via SMTP."
+    eff_timeout = float(timeout if timeout is not None else os.environ.get("SMTP_TIMEOUT", "10.0"))
+    eff_retries = max(1, int(max_retries if max_retries is not None else os.environ.get("SMTP_MAX_RETRIES", "3")))
+    eff_backoff = max(0.0, float(base_backoff if base_backoff is not None else os.environ.get("SMTP_RETRY_DELAY", "0.5")))
+
+    last_exc: Exception | None = None
+    for attempt in range(eff_retries):
+        try:
+            _deliver_once(cfg, msg, timeout=eff_timeout)
+            _record_delivery(idempotency_key, to_email, subject, "sent", attempt + 1)
+            return True, "Sent via SMTP."
+        except Exception as exc:
+            last_exc = exc
+            if not _is_transient_smtp_error(exc) or attempt >= eff_retries - 1:
+                raise
+            time.sleep(eff_backoff * (2**attempt))
+
+    if last_exc is not None:
+        raise last_exc
+    return False, "SMTP send did not complete."
 
 
 def send_password_reset_email(
@@ -118,7 +196,8 @@ def send_password_reset_email(
         <p style="font-size:12px;color:#999999;margin-top:20px;">If you did not request this, please ignore this email.</p>
     </div>
     """
-    return send_email(to_email, subject, text_body, html_body)
+    idem_key = f"pwd-reset:{hashlib.sha256(reset_url.encode('utf-8')).hexdigest()[:24]}"
+    return send_email(to_email, subject, text_body, html_body, idempotency_key=idem_key)
 
 
 def send_submission_receipt_email(
@@ -143,7 +222,13 @@ def send_submission_receipt_email(
         <p style="font-size:13px;color:#bbbbbb;">Track live handler remarks inside your Teacher Portal.</p>
     </div>
     """
-    return send_email(to_email, subject, text_body, html_body)
+    return send_email(
+        to_email,
+        subject,
+        text_body,
+        html_body,
+        idempotency_key=f"sub-receipt:{ref_code}",
+    )
 
 
 def send_submission_status_email(
@@ -172,7 +257,14 @@ def send_submission_status_email(
         <p><strong>Handler Remarks:</strong> {handler_notes or '—'}</p>
     </div>
     """
-    return send_email(to_email, subject, text_body, html_body)
+    notes_digest = hashlib.sha256(handler_notes.encode("utf-8")).hexdigest()[:12]
+    return send_email(
+        to_email,
+        subject,
+        text_body,
+        html_body,
+        idempotency_key=f"sub-status:{ref_code}:{new_status}:{notes_digest}",
+    )
 
 
 def send_teacher_verified_email(to_email: str, teacher_name: str) -> tuple[bool, str]:
@@ -189,4 +281,10 @@ def send_teacher_verified_email(to_email: str, teacher_name: str) -> tuple[bool,
         <p>Your school credentials have been verified. You can now submit online applications on the society portal.</p>
     </div>
     """
-    return send_email(to_email, subject, text_body, html_body)
+    return send_email(
+        to_email,
+        subject,
+        text_body,
+        html_body,
+        idempotency_key=f"teacher-verified:{to_email.strip().lower()}",
+    )

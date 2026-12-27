@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 import hashlib
 import hmac
 import json
@@ -6,7 +8,7 @@ import secrets
 import time
 from base64 import urlsafe_b64decode, urlsafe_b64encode
 from pathlib import Path
-from typing import Optional
+from urllib.parse import urlparse
 
 from fastapi import Request
 
@@ -41,7 +43,7 @@ def verify_password(password: str, stored_hash: str) -> bool:
         salt = bytes.fromhex(salt_hex)
         derived = hashlib.scrypt(password.encode("utf-8"), salt=salt, n=16384, r=8, p=1)
         return hmac.compare_digest(derived.hex(), expected_hex)
-    except Exception:
+    except (ValueError, TypeError):
         return False
 
 
@@ -57,7 +59,7 @@ def create_session_token(user_id: int, role: str, ttl_seconds: int = 86400 * 7) 
     return f"{b64}.{sig}"
 
 
-def verify_session_token(token: str) -> Optional[dict]:
+def verify_session_token(token: str) -> dict | None:
     try:
         b64, sig = token.rsplit(".", 1)
         expected_sig = hmac.new(_get_secret(), b64.encode("ascii"), hashlib.sha256).hexdigest()
@@ -67,11 +69,54 @@ def verify_session_token(token: str) -> Optional[dict]:
         if payload.get("exp", 0) < int(time.time()):
             return None
         return payload
-    except Exception:
+    except (ValueError, KeyError, json.JSONDecodeError, UnicodeDecodeError):
         return None
 
 
-def get_current_user(request: Request) -> Optional[dict]:
+def create_csrf_token(session_token: str, ttl_seconds: int = 86400) -> str:
+    """Create a session-bound HMAC-SHA256 CSRF token."""
+    exp = int(time.time()) + ttl_seconds
+    nonce = secrets.token_hex(12)
+    msg = f"{session_token}:{nonce}:{exp}".encode()
+    sig = hmac.new(_get_secret(), msg, hashlib.sha256).hexdigest()
+    return f"{nonce}.{exp}.{sig}"
+
+
+def verify_csrf_token(session_token: str, csrf_token: str) -> bool:
+    if not session_token or not csrf_token:
+        return False
+    try:
+        nonce, exp_str, sig = csrf_token.strip().split(".", 2)
+        if int(exp_str) < int(time.time()):
+            return False
+        msg = f"{session_token}:{nonce}:{exp_str}".encode()
+        expected = hmac.new(_get_secret(), msg, hashlib.sha256).hexdigest()
+        return hmac.compare_digest(sig, expected)
+    except (ValueError, TypeError):
+        return False
+
+
+def validate_csrf_request(request: Request, token_candidate: str = "") -> bool:
+    """Validate session-bound CSRF token and enforce same-origin headers."""
+    fetch_site = (request.headers.get("sec-fetch-site") or "").strip().lower()
+    if fetch_site == "cross-site":
+        return False
+
+    expected_host = (request.headers.get("host") or request.url.netloc or "").split(":")[0].lower()
+    for hdr_name in ("origin", "referer"):
+        raw_val = (request.headers.get(hdr_name) or "").strip()
+        if raw_val:
+            parsed = urlparse(raw_val)
+            hdr_host = (parsed.hostname or "").lower()
+            if hdr_host and expected_host and hdr_host != expected_host:
+                return False
+
+    session_tok = request.cookies.get(COOKIE_NAME, "")
+    candidate = token_candidate or request.headers.get("x-csrf-token") or request.query_params.get("csrf_token", "")
+    return verify_csrf_token(session_tok, candidate)
+
+
+def get_current_user(request: Request) -> dict | None:
     token = request.cookies.get(COOKIE_NAME)
     if not token:
         return None

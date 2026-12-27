@@ -1,5 +1,4 @@
 from app.db import get_conn
-from app.i18n import STANDARD_FIELDS_TEXT
 
 
 def test_whitebox_no_plaintext_passwords_or_tokens_in_db(admin_client):

@@ -1,4 +1,5 @@
 import asyncio
+import contextlib
 import csv
 import hashlib
 import io
@@ -6,11 +7,11 @@ import json
 import os
 import re
 import secrets
+import smtplib
 import socket
 import time
 from contextlib import asynccontextmanager
 from pathlib import Path
-from typing import Optional
 from urllib.parse import quote_plus
 
 from fastapi import BackgroundTasks, Depends, FastAPI, File, Form, HTTPException, Request, UploadFile
@@ -27,15 +28,24 @@ from fastapi.templating import Jinja2Templates
 
 from app.auth import (
     COOKIE_NAME,
+    create_csrf_token,
     create_session_token,
     get_current_user,
     hash_password,
+    validate_csrf_request,
     verify_password,
 )
-from app.db import get_conn, init_db, seed_db
+from app.db import (
+    DatabasePoolExhaustedError,
+    export_backup_payload,
+    get_conn,
+    init_db,
+    reset_pool,
+    restore_backup_payload,
+    seed_db,
+)
 from app.i18n import (
     CATEGORY_LABELS,
-    STANDARD_APPLICANT_FIELDS,
     STANDARD_FIELDS_TEXT,
     STATUS_LABELS,
     SUPPORTED_LANGS,
@@ -68,11 +78,21 @@ async def lifespan(app: FastAPI):
     init_db()
     seed_db(hash_password)
     yield
+    reset_pool()
 
 
 app = FastAPI(title="Teacher's Co-operative Society | Chikkanayakanahalli", lifespan=lifespan)
 app.mount("/static", StaticFiles(directory=str(APP_DIR / "static")), name="static")
 templates = Jinja2Templates(directory=str(APP_DIR / "templates"))
+
+
+@app.exception_handler(DatabasePoolExhaustedError)
+def handle_pool_exhausted(request: Request, exc: DatabasePoolExhaustedError):
+    del request, exc
+    return JSONResponse(
+        {"detail": "Database connection pool exhausted. Please retry shortly."},
+        status_code=503,
+    )
 
 
 def _slugify(text: str) -> str:
@@ -95,20 +115,16 @@ def _is_valid_email(raw: str) -> bool:
 
 def _detect_lan_ip() -> str:
     """Best-effort LAN IPv4 address so mobile devices on the same Wi-Fi can open reset links."""
-    try:
+    with contextlib.suppress(OSError):
         with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:
             sock.connect(("8.8.8.8", 80))
             ip = sock.getsockname()[0]
             if ip and not ip.startswith("127."):
                 return ip
-    except Exception:
-        pass
-    try:
+    with contextlib.suppress(OSError):
         ip = socket.gethostbyname(socket.gethostname())
         if ip and not ip.startswith("127."):
             return ip
-    except Exception:
-        pass
     return "127.0.0.1"
 
 
@@ -634,7 +650,7 @@ def forgot_password_submit(request: Request, identifier: str = Form(...)):
 
     try:
         sent_smtp, _ = send_password_reset_email(user_row["email"], user_row["name"], reset_url, fallback_url)
-    except Exception as exc:
+    except (smtplib.SMTPException, OSError, ValueError) as exc:
         return RedirectResponse(
             url=f"/forgot-password?err={quote_plus(f'Could not send reset email ({exc}). Please check Email & SMTP Setup in Admin Panel.')}",
             status_code=303,
@@ -920,7 +936,7 @@ async def sse_events_stream(request: Request):
                     break
                 try:
                     ev = await asyncio.wait_for(queue.get(), timeout=15.0)
-                except asyncio.TimeoutError:
+                except TimeoutError:
                     yield ": keep-alive\n\n"
                     continue
                 if ev["target_role"] == "admin" and role != "handler":
@@ -949,7 +965,7 @@ async def sse_events_stream(request: Request):
 def _admin_exists(conn) -> bool:
     return conn.execute("SELECT COUNT(*) FROM users WHERE role = 'handler'").fetchone()[0] > 0
 
-def _require_admin(request: Request) -> Optional[dict]:
+def _require_admin(request: Request) -> dict | None:
     user = get_current_user(request)
     if not user or user["role"] != "handler":
         return None
@@ -988,6 +1004,7 @@ def _admin_render(request: Request, template_name: str, admin_page: str, context
         "status_labels": STATUS_LABELS[lang],
         "cat_labels": CATEGORY_LABELS[lang],
         "zone_labels": ZONE_LABELS[lang],
+        "csrf_token": create_csrf_token(request.cookies.get(COOKIE_NAME, "")),
         "current_path": request.url.path,
         "admin_page": admin_page,
         "admin_counts": counts,
@@ -1111,7 +1128,6 @@ def admin_dashboard(request: Request, msg: str = "", err: str = ""):
     admin = _require_admin(request)
     if not admin:
         return RedirectResponse(url="/admin/login?err=Admin+login+required.", status_code=303)
-    lang = _get_lang(request)
     with get_conn() as conn:
         stats = {
             "open_drives": conn.execute("SELECT COUNT(*) FROM application_drives WHERE status = 'open'").fetchone()[0],
@@ -1202,7 +1218,7 @@ def admin_create_drive(
     summary: str = Form(...),
     eligibility: str = Form(...),
     deadline: str = Form(...),
-    is_featured: Optional[str] = Form(None),
+    is_featured: str | None = Form(None),
     field_labels: str = Form(""),
 ):
     handler = _require_admin(request)
@@ -1477,7 +1493,7 @@ def admin_create_announcement(
     category: str = Form(...),
     summary: str = Form(...),
     content: str = Form(...),
-    is_pinned: Optional[str] = Form(None),
+    is_pinned: str | None = Form(None),
 ):
     handler = _require_admin(request)
     if not handler:
@@ -1755,7 +1771,7 @@ def admin_test_smtp_settings(request: Request, test_to: str = Form(...)):
             "SMTP Test — Teacher's Co-operative Society",
             "Your zero-cost SMTP configuration is working! Password reset emails will be delivered directly to users' inboxes.",
         )
-    except Exception as exc:
+    except (smtplib.SMTPException, OSError, ValueError) as exc:
         return RedirectResponse(
             url=f"/admin/smtp?err={quote_plus(f'SMTP test failed: {exc}')}",
             status_code=303,
@@ -1933,3 +1949,47 @@ def admin_purge_sample_accounts(request: Request):
         )
     publish_event("samples_purged", "Legacy Sample Accounts Removed", "Database cleaned for live production.", target_role="admin")
     return RedirectResponse(url="/admin/account?msg=Sample+teacher+accounts+removed.", status_code=303)
+
+
+@app.get("/admin/backup.json", dependencies=[Depends(_require_admin_dep)])
+def admin_download_backup_json(request: Request, csrf_token: str = ""):
+    if not validate_csrf_request(request, csrf_token):
+        raise HTTPException(status_code=403, detail="Invalid or missing CSRF token")
+    payload = export_backup_payload()
+    return JSONResponse(
+        content=payload,
+        headers={
+            "Content-Disposition": 'attachment; filename="society_backup.json"',
+            "Cache-Control": "no-store",
+            "X-Content-Type-Options": "nosniff",
+        },
+    )
+
+
+@app.post("/admin/backup/restore", dependencies=[Depends(_require_admin_dep)])
+async def admin_restore_backup_json(
+    request: Request,
+    csrf_token: str = Form(""),
+    backup_file: UploadFile = File(...),
+):
+    if not validate_csrf_request(request, csrf_token):
+        raise HTTPException(status_code=403, detail="Invalid or missing CSRF token")
+    raw = await backup_file.read()
+    try:
+        payload = json.loads(raw.decode("utf-8"))
+        counts = restore_backup_payload(payload)
+    except (UnicodeDecodeError, json.JSONDecodeError, ValueError) as exc:
+        return RedirectResponse(
+            url=f"/admin/account?err={quote_plus(f'Backup restore failed: {exc}')}",
+            status_code=303,
+        )
+    publish_event(
+        "backup_restored",
+        "Database Restored from JSON Backup",
+        f"Restored {counts.get('users', 0)} users, {counts.get('application_drives', 0)} drives",
+        target_role="admin",
+    )
+    return RedirectResponse(
+        url=f"/admin/account?msg={quote_plus('Backup restored successfully.')}",
+        status_code=303,
+    )

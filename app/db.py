@@ -1,17 +1,32 @@
 from __future__ import annotations
 
+import base64
 import json
 import os
 import re
 import sqlite3
+import threading
+from collections.abc import Iterable
 from contextlib import contextmanager
+from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any, Iterable
+from typing import Any
 
 from app.i18n import STANDARD_APPLICANT_FIELDS
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 DB_PATH = BASE_DIR / "data" / "society.db"
+
+
+class DatabasePoolExhaustedError(RuntimeError):
+    """Raised when no database connection becomes available before pool timeout."""
+
+
+_POOL_LOCK = threading.Lock()
+_PG_POOL: Any = None
+_PG_POOL_KEY: tuple[str, int, float] | None = None
+_SQLITE_GATE: threading.Semaphore | None = None
+_SQLITE_GATE_MAX: int | None = None
 
 
 def get_database_url() -> str:
@@ -22,19 +37,71 @@ def get_database_url() -> str:
 
 
 def is_postgres() -> bool:
-    url = get_database_url().lower()
-    return url.startswith("postgresql://")
+    return get_database_url().lower().startswith("postgresql://")
+
+
+def _pool_limits() -> tuple[int, float]:
+    max_conns = max(1, int(os.environ.get("DB_POOL_MAX", "12")))
+    timeout_s = max(0.01, float(os.environ.get("DB_POOL_TIMEOUT", "5.0")))
+    return max_conns, timeout_s
+
+
+def reset_pool() -> None:
+    """Close and reset cached connection pools/semaphores (useful on shutdown or config change)."""
+    global _PG_POOL, _PG_POOL_KEY, _SQLITE_GATE, _SQLITE_GATE_MAX
+    with _POOL_LOCK:
+        if _PG_POOL is not None:
+            try:
+                _PG_POOL.close()
+            except OSError:
+                pass
+        _PG_POOL = None
+        _PG_POOL_KEY = None
+        _SQLITE_GATE = None
+        _SQLITE_GATE_MAX = None
+
+
+def _get_sqlite_gate() -> tuple[threading.Semaphore, float]:
+    global _SQLITE_GATE, _SQLITE_GATE_MAX
+    max_conns, timeout_s = _pool_limits()
+    with _POOL_LOCK:
+        if _SQLITE_GATE is None or _SQLITE_GATE_MAX != max_conns:
+            _SQLITE_GATE = threading.Semaphore(max_conns)
+            _SQLITE_GATE_MAX = max_conns
+        return _SQLITE_GATE, timeout_s
+
+
+def _get_pg_pool():
+    global _PG_POOL, _PG_POOL_KEY
+    from psycopg_pool import ConnectionPool
+
+    db_url = get_database_url()
+    max_conns, timeout_s = _pool_limits()
+    desired_key = (db_url, max_conns, timeout_s)
+    with _POOL_LOCK:
+        if _PG_POOL is None or _PG_POOL_KEY != desired_key:
+            if _PG_POOL is not None:
+                _PG_POOL.close()
+            _PG_POOL = ConnectionPool(
+                conninfo=db_url,
+                min_size=1,
+                max_size=max_conns,
+                timeout=timeout_s,
+                kwargs={"prepare_threshold": None, "connect_timeout": 10},
+            )
+            _PG_POOL_KEY = desired_key
+        return _PG_POOL, timeout_s
 
 
 class _PgRow:
     """sqlite3.Row-compatible wrapper around a psycopg tuple result."""
 
-    __slots__ = ("_cols", "_vals", "_map")
+    __slots__ = ("_cols", "_map", "_vals")
 
     def __init__(self, cols: list[str], vals: tuple[Any, ...]):
         self._cols = cols
         self._vals = vals
-        self._map = dict(zip(cols, vals))
+        self._map = dict(zip(cols, vals, strict=True))
 
     def keys(self) -> list[str]:
         return self._cols
@@ -112,7 +179,9 @@ class _PgConnWrapper:
     def execute(self, sql: str, params: Iterable[Any] | None = None) -> _PgCursorWrapper:
         pg_sql = _translate_sql(sql).strip()
         is_insert = bool(re.match(r"^\s*insert\s+into\b", pg_sql, re.IGNORECASE))
-        skip_returning = bool(re.match(r"^\s*insert\s+into\s+app_settings\b", pg_sql, re.IGNORECASE))
+        skip_returning = bool(
+            re.match(r"^\s*insert\s+into\s+(app_settings|email_deliveries)\b", pg_sql, re.IGNORECASE)
+        )
         wants_id = is_insert and not skip_returning and "returning" not in pg_sql.lower()
         if wants_id:
             pg_sql = pg_sql.rstrip(";") + " RETURNING id"
@@ -146,36 +215,42 @@ class _PgConnWrapper:
 @contextmanager
 def get_conn():
     if is_postgres():
-        import psycopg
+        from psycopg_pool import PoolTimeout
 
-        conn = psycopg.connect(
-            get_database_url(),
-            prepare_threshold=None,
-            connect_timeout=10,
-        )
+        pool, timeout_s = _get_pg_pool()
         try:
-            yield _PgConnWrapper(conn)
-            conn.commit()
-        except Exception:
-            conn.rollback()
-            raise
-        finally:
-            conn.close()
+            with pool.connection(timeout=timeout_s) as raw_conn:
+                try:
+                    yield _PgConnWrapper(raw_conn)
+                    raw_conn.commit()
+                except Exception:
+                    raw_conn.rollback()
+                    raise
+        except PoolTimeout as exc:
+            raise DatabasePoolExhaustedError("Database connection pool exhausted.") from exc
         return
 
-    DB_PATH.parent.mkdir(parents=True, exist_ok=True)
-    conn = sqlite3.connect(DB_PATH, timeout=15.0)
-    conn.row_factory = sqlite3.Row
-    conn.execute("PRAGMA foreign_keys = ON;")
-    conn.execute("PRAGMA journal_mode = WAL;")
+    gate, timeout_s = _get_sqlite_gate()
+    if not gate.acquire(timeout=timeout_s):
+        raise DatabasePoolExhaustedError("Database connection pool exhausted.")
+
+    conn: sqlite3.Connection | None = None
     try:
+        DB_PATH.parent.mkdir(parents=True, exist_ok=True)
+        conn = sqlite3.connect(DB_PATH, timeout=15.0)
+        conn.row_factory = sqlite3.Row
+        conn.execute("PRAGMA foreign_keys = ON;")
+        conn.execute("PRAGMA journal_mode = WAL;")
         yield conn
         conn.commit()
     except Exception:
-        conn.rollback()
+        if conn is not None:
+            conn.rollback()
         raise
     finally:
-        conn.close()
+        if conn is not None:
+            conn.close()
+        gate.release()
 
 
 POSTGRES_DDL = [
@@ -283,6 +358,16 @@ POSTGRES_DDL = [
         detail TEXT NOT NULL DEFAULT '',
         target_role TEXT NOT NULL DEFAULT 'all',
         target_user_id INTEGER,
+        created_at TEXT NOT NULL DEFAULT to_char(timezone('UTC', now()), 'YYYY-MM-DD HH24:MI:SS')
+    )
+    """,
+    """
+    CREATE TABLE IF NOT EXISTS email_deliveries (
+        delivery_key TEXT PRIMARY KEY,
+        recipient TEXT NOT NULL,
+        subject TEXT NOT NULL,
+        status TEXT NOT NULL DEFAULT 'sent',
+        attempts INTEGER NOT NULL DEFAULT 1,
         created_at TEXT NOT NULL DEFAULT to_char(timezone('UTC', now()), 'YYYY-MM-DD HH24:MI:SS')
     )
     """,
@@ -395,6 +480,15 @@ def init_db() -> None:
                 target_user_id INTEGER,
                 created_at TEXT NOT NULL DEFAULT (datetime('now'))
             );
+
+            CREATE TABLE IF NOT EXISTS email_deliveries (
+                delivery_key TEXT PRIMARY KEY,
+                recipient TEXT NOT NULL,
+                subject TEXT NOT NULL,
+                status TEXT NOT NULL DEFAULT 'sent',
+                attempts INTEGER NOT NULL DEFAULT 1,
+                created_at TEXT NOT NULL DEFAULT (datetime('now'))
+            );
             """
         )
 
@@ -456,6 +550,7 @@ def init_db() -> None:
 
 def seed_db(hash_password_fn=None) -> None:
     """Ensure initial society loan drive and official welcome circular exist without inserting demo accounts."""
+    del hash_password_fn
     with get_conn() as conn:
         ann_count = conn.execute("SELECT COUNT(*) AS cnt FROM announcements").fetchone()["cnt"]
         if ann_count == 0:
@@ -500,3 +595,231 @@ def seed_db(hash_password_fn=None) -> None:
                     json.dumps(loan_fields),
                 ),
             )
+
+
+BACKUP_TABLES = (
+    "users",
+    "application_drives",
+    "application_submissions",
+    "announcements",
+    "inquiries",
+    "app_settings",
+    "activity_log",
+)
+
+
+def export_backup_payload() -> dict[str, Any]:
+    """Export all core society tables as a JSON-serializable backup dictionary."""
+    tables: dict[str, list[dict[str, Any]]] = {}
+    with get_conn() as conn:
+        tables["users"] = [dict(r) for r in conn.execute("SELECT * FROM users ORDER BY id").fetchall()]
+        tables["application_drives"] = [
+            dict(r) for r in conn.execute("SELECT * FROM application_drives ORDER BY id").fetchall()
+        ]
+        subs: list[dict[str, Any]] = []
+        for r in conn.execute("SELECT * FROM application_submissions ORDER BY id").fetchall():
+            item = dict(r)
+            raw_blob = item.pop("attachment_data", None)
+            item["attachment_data_b64"] = (
+                base64.b64encode(bytes(raw_blob)).decode("ascii") if raw_blob is not None else None
+            )
+            subs.append(item)
+        tables["application_submissions"] = subs
+        tables["announcements"] = [
+            dict(r) for r in conn.execute("SELECT * FROM announcements ORDER BY id").fetchall()
+        ]
+        tables["inquiries"] = [dict(r) for r in conn.execute("SELECT * FROM inquiries ORDER BY id").fetchall()]
+        tables["app_settings"] = [dict(r) for r in conn.execute("SELECT * FROM app_settings ORDER BY key").fetchall()]
+        tables["activity_log"] = [dict(r) for r in conn.execute("SELECT * FROM activity_log ORDER BY id").fetchall()]
+
+    return {
+        "format_version": 1,
+        "exported_at": datetime.now(UTC).isoformat(),
+        "tables": tables,
+    }
+
+
+def restore_backup_payload(payload: dict[str, Any]) -> dict[str, int]:
+    """Atomically restore a JSON backup into the active database."""
+    if not isinstance(payload, dict) or payload.get("format_version") != 1:
+        raise ValueError("Unsupported or invalid backup format_version.")
+    tables = payload.get("tables")
+    if not isinstance(tables, dict):
+        raise ValueError("Backup JSON missing 'tables' object.")
+    for required_tbl in ("users", "application_drives", "application_submissions", "announcements", "inquiries"):
+        if not isinstance(tables.get(required_tbl), list):
+            raise ValueError(f"Backup JSON missing table list '{required_tbl}'.")
+
+    pg = is_postgres()
+    counts: dict[str, int] = {}
+
+    with get_conn() as conn:
+        for tbl in (
+            "email_deliveries",
+            "activity_log",
+            "password_resets",
+            "application_submissions",
+            "announcements",
+            "application_drives",
+            "inquiries",
+            "app_settings",
+            "users",
+        ):
+            conn.execute(f"DELETE FROM {tbl}")
+
+        for u in tables["users"]:
+            conn.execute(
+                """
+                INSERT INTO users
+                (id, name, email, mobile, password_hash, role, school_name, teacher_code,
+                 district, subject_grade, years_experience, is_verified, created_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    u["id"],
+                    u["name"],
+                    u.get("email"),
+                    u.get("mobile"),
+                    u["password_hash"],
+                    u["role"],
+                    u.get("school_name", ""),
+                    u.get("teacher_code", ""),
+                    u.get("district", ""),
+                    u.get("subject_grade", ""),
+                    u.get("years_experience", 0),
+                    u.get("is_verified", 0),
+                    u["created_at"],
+                ),
+            )
+        counts["users"] = len(tables["users"])
+
+        for d in tables["application_drives"]:
+            conn.execute(
+                """
+                INSERT INTO application_drives
+                (id, slug, title, category, summary, eligibility, deadline, status,
+                 is_featured, form_fields_json, created_by, created_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    d["id"],
+                    d["slug"],
+                    d["title"],
+                    d["category"],
+                    d["summary"],
+                    d["eligibility"],
+                    d["deadline"],
+                    d.get("status", "open"),
+                    d.get("is_featured", 0),
+                    d.get("form_fields_json", "[]"),
+                    d.get("created_by"),
+                    d["created_at"],
+                ),
+            )
+        counts["application_drives"] = len(tables["application_drives"])
+
+        for s in tables["application_submissions"]:
+            b64 = s.get("attachment_data_b64")
+            blob = base64.b64decode(b64.encode("ascii")) if b64 else None
+            conn.execute(
+                """
+                INSERT INTO application_submissions
+                (id, reference_code, drive_id, teacher_id, form_data_json,
+                 attachment_filename, attachment_mime, attachment_data, submission_mode,
+                 status, handler_notes, reviewed_by, created_at, updated_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    s["id"],
+                    s["reference_code"],
+                    s["drive_id"],
+                    s["teacher_id"],
+                    s["form_data_json"],
+                    s.get("attachment_filename", ""),
+                    s.get("attachment_mime", ""),
+                    blob,
+                    s.get("submission_mode", "online"),
+                    s.get("status", "submitted"),
+                    s.get("handler_notes", ""),
+                    s.get("reviewed_by"),
+                    s["created_at"],
+                    s["updated_at"],
+                ),
+            )
+        counts["application_submissions"] = len(tables["application_submissions"])
+
+        for a in tables["announcements"]:
+            conn.execute(
+                """
+                INSERT INTO announcements
+                (id, title, category, summary, content, is_pinned, published_at, author_id)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    a["id"],
+                    a["title"],
+                    a["category"],
+                    a["summary"],
+                    a["content"],
+                    a.get("is_pinned", 0),
+                    a["published_at"],
+                    a.get("author_id"),
+                ),
+            )
+        counts["announcements"] = len(tables["announcements"])
+
+        for q in tables["inquiries"]:
+            conn.execute(
+                """
+                INSERT INTO inquiries
+                (id, name, email, school_name, subject, message, status, created_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    q["id"],
+                    q["name"],
+                    q["email"],
+                    q.get("school_name", ""),
+                    q["subject"],
+                    q["message"],
+                    q.get("status", "open"),
+                    q["created_at"],
+                ),
+            )
+        counts["inquiries"] = len(tables["inquiries"])
+
+        settings_rows = tables.get("app_settings", [])
+        for st in settings_rows:
+            conn.execute(
+                "INSERT INTO app_settings (key, value) VALUES (?, ?)",
+                (st["key"], st.get("value", "")),
+            )
+        counts["app_settings"] = len(settings_rows)
+
+        act_rows = tables.get("activity_log", [])
+        for act in act_rows:
+            conn.execute(
+                """
+                INSERT INTO activity_log
+                (id, event_type, title, detail, target_role, target_user_id, created_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    act["id"],
+                    act["event_type"],
+                    act["title"],
+                    act.get("detail", ""),
+                    act.get("target_role", "all"),
+                    act.get("target_user_id"),
+                    act["created_at"],
+                ),
+            )
+        counts["activity_log"] = len(act_rows)
+
+        if pg:
+            for seq_tbl in ("users", "application_drives", "application_submissions", "announcements", "inquiries", "activity_log"):
+                conn.execute(
+                    f"SELECT setval(pg_get_serial_sequence('{seq_tbl}', 'id'), COALESCE((SELECT MAX(id) FROM {seq_tbl}), 1), true)"
+                )
+
+    return counts

@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-import json
-
 SUPPORTED_LANGS = ("en", "kn")
 
 TRANSLATIONS: dict[str, dict[str, str]] = {

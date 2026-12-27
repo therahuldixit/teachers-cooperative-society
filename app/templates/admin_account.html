@@ -120,4 +120,20 @@
     </form>
 </div>
 {% endif %}
+
+<div class="admin-panel">
+    <span class="badge" style="margin-bottom:10px;">Disaster Recovery</span>
+    <h2 style="font-size:18px; margin-bottom:8px;">Database JSON Backup &amp; Restore</h2>
+    <p style="font-size:13px; opacity:0.85; margin:0 0 14px;">
+        Download a complete JSON snapshot (users, drives, submissions with attachments, announcements, inquiries, and settings) or restore an exported JSON backup atomically.
+    </p>
+    <div style="display:flex; flex-wrap:wrap; gap:16px; align-items:flex-end;">
+        <a href="/admin/backup.json?csrf_token={{ csrf_token | urlencode }}" class="admin-btn admin-btn-outline">Download backup.json</a>
+        <form method="post" action="/admin/backup/restore" enctype="multipart/form-data" class="society-form" style="display:flex; flex-wrap:wrap; gap:10px; align-items:center;">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <input type="file" name="backup_file" accept=".json,application/json" required style="width:auto;">
+            <button type="submit" class="admin-btn admin-btn-sm">Restore JSON Backup</button>
+        </form>
+    </div>
+</div>
 {% endblock %}
