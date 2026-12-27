@@ -16,7 +16,6 @@ from app.db import (
     init_db,
     reset_pool,
     restore_backup_payload,
-    seed_db,
 )
 from app.i18n import STANDARD_FIELDS_TEXT
 from app.mailer import send_email, send_submission_receipt_email
@@ -322,4 +321,3 @@ def test_ci_workflow_path_and_deployment_gate():
 
     render_text = (db_mod.BASE_DIR / "render.yaml").read_text(encoding="utf-8")
     assert "autoDeploy: false" in render_text
-    seed_db()

@@ -240,7 +240,6 @@ def get_conn():
         conn = sqlite3.connect(DB_PATH, timeout=15.0)
         conn.row_factory = sqlite3.Row
         conn.execute("PRAGMA foreign_keys = ON;")
-        conn.execute("PRAGMA journal_mode = WAL;")
         yield conn
         conn.commit()
     except Exception:
@@ -382,6 +381,7 @@ def init_db() -> None:
         return
 
     with get_conn() as conn:
+        conn.execute("PRAGMA journal_mode = WAL;")
         conn.executescript(
             """
             CREATE TABLE IF NOT EXISTS users (
